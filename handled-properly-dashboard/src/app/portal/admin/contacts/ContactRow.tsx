@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { setContactCategories } from "./actions";
 import SelectDropdown from "@/components/portal/SelectDropdown";
+import ContactMetadataButton from "./ContactMetadataButton";
 import styles from "@/styles/admin-shared.module.css";
 
 export type ContactRowData = {
@@ -10,6 +11,7 @@ export type ContactRowData = {
   name: string;
   email: string;
   phone: string | null;
+  metadata: Record<string, unknown> | null;
   isClient: boolean;
   isStaff: boolean;
   isVendor: boolean;
@@ -84,6 +86,8 @@ export default function ContactRow({
               </tr>
             </tbody>
           </table>
+
+          <ContactMetadataButton name={contact.name} metadata={contact.metadata} />
 
           {(contact.isClient || contact.isStaff || contact.isVendor) && (
             <div className={styles.metaRow}>

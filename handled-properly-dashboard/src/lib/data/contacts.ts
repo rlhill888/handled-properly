@@ -11,7 +11,7 @@ type Client = SupabaseClient<Database>;
 // goes through this so nobody ends up duplicated by email.
 export async function findOrCreateContact(
   supabase: Client,
-  input: { name: string; email: string; phone?: string | null }
+  input: { name: string; email: string; phone?: string | null; metadata?: Record<string, string> | null }
 ): Promise<{ id: string } | { error: string }> {
   const email = input.email.trim().toLowerCase();
 
@@ -26,7 +26,12 @@ export async function findOrCreateContact(
 
   const { data: created, error: createError } = await supabase
     .from("contacts")
-    .insert({ name: input.name.trim(), email, phone: input.phone?.trim() || null })
+    .insert({
+      name: input.name.trim(),
+      email,
+      phone: input.phone?.trim() || null,
+      metadata: input.metadata && Object.keys(input.metadata).length > 0 ? input.metadata : null,
+    })
     .select("id")
     .single();
 

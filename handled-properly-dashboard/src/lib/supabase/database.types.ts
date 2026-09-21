@@ -351,21 +351,27 @@ export type Database = {
           created_at: string
           email: string
           id: string
+          metadata: Json | null
           name: string
+          name_starts_with_letter: boolean | null
           phone: string | null
         }
         Insert: {
           created_at?: string
           email: string
           id?: string
+          metadata?: Json | null
           name: string
+          name_starts_with_letter?: boolean | null
           phone?: string | null
         }
         Update: {
           created_at?: string
           email?: string
           id?: string
+          metadata?: Json | null
           name?: string
+          name_starts_with_letter?: boolean | null
           phone?: string | null
         }
         Relationships: []

@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient as createSupabaseServerClient } from "@/lib/supabase/server";
 import { getCurrentActor } from "@/lib/auth/get-current-actor";
 import { findOrCreateContact } from "@/lib/data/contacts";
+import { fetchContactsPage, CONTACTS_PAGE_SIZE } from "./data";
+import { type ContactRowData } from "./ContactRow";
 
 export type ActionState = { error: string } | null;
 
@@ -57,12 +59,38 @@ export async function createContact(
 
   if (!name || !email) return { error: "Name and email are required." };
 
+  const detailKeys = formData.getAll("detailKey").map((v) => String(v).trim());
+  const detailValues = formData.getAll("detailValue").map((v) => String(v).trim());
+  const metadata: Record<string, string> = {};
+  detailKeys.forEach((key, i) => {
+    const value = detailValues[i] ?? "";
+    if (key && value) metadata[key] = value;
+  });
+
   const supabase = await createSupabaseServerClient();
-  const result = await findOrCreateContact(supabase, { name, email, phone });
+  const result = await findOrCreateContact(supabase, { name, email, phone, metadata });
   if ("error" in result) return { error: result.error };
 
   revalidatePath("/portal/admin/contacts");
   return null;
+}
+
+// Backs the contacts list's infinite scroll -- page.tsx fetches page 1
+// server-side, and ContactsList (client) calls this for every page after
+// that as the admin scrolls, via the same fetchContactsPage query logic.
+export async function loadMoreContacts(params: {
+  category?: string;
+  q?: string;
+  page: number;
+}): Promise<{ rows: ContactRowData[]; hasMore: boolean } | { error: string }> {
+  if (!(await requireAdmin())) return { error: "Not authorized." };
+
+  const supabase = await createSupabaseServerClient();
+  const result = await fetchContactsPage(supabase, params);
+  if ("error" in result) return result;
+
+  const loadedSoFar = params.page * CONTACTS_PAGE_SIZE;
+  return { rows: result.rows, hasMore: loadedSoFar < result.totalCount };
 }
 
 export async function setContactCategories(
