@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: The core decision (no template/attachment split; one Form, one fill-link) still holds, but the scoping described below changed twice. Email Sends moved to a many-to-many join ([`0010`](./0010-forms-can-email-send-multi-attach.md)), and Event/Assignment scoping was retired ([`0014`](./0014-forms-no-longer-scoped-to-event-or-assignment.md)). `forms.target_type`/`target_id` remain in the schema but the admin UI no longer sets them.
+
 # A Form is created once and is never shared across multiple targets
 
 Forms used to be modeled as a reusable Form Template plus a separate Form Attachment joining that template to an Event, Assignment, or Email Send — so the same field layout could be attached to many targets at once, each with its own visibility setting and submissions (see [`0006-per-attachment-form-visibility`](./0006-per-attachment-form-visibility.md), now superseded). That split also meant a Form Template with no attachment had no fill-link at all — there was no way to hand someone a form to fill out until it had been attached somewhere.

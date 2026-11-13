@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: `features` and `cta` are no longer offered when adding a new block (`ADDABLE_BLOCK_TYPES` in `src/app/portal/admin/website/BlockEditor.tsx`). Existing blocks of those types still render and edit. The About page this design targeted no longer uses Content Blocks at all (see [`0031`](./0031-about-page-hand-coded-not-block-driven.md)). Title's `mutedText`/`supportingText` and Image's `grayscale` remain current.
+
 # Title gains muted/supporting text; Features and CTA join as new block types
 
 The admin shared a reference design for the About page and asked for the Content Block system to be extended to reproduce it. Three additions, mapped directly onto pieces of that design:

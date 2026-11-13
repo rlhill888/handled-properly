@@ -4,7 +4,7 @@ status: accepted
 
 # Vendors can log in
 
-Vendor was documented as explicitly login-less: a Contact is "a Vendor on Event X" purely by being on that Event's `event_vendors` list, with no fields or account of its own (see `20260901222405_drop_vendors_table.sql`, which removed an earlier `vendors` table for exactly that reason). The Vendor Portal reverses that: a Vendor needs to see, for one Event, when and where to arrive, an optional setup time/location and a photo of where to set up, and parking instructions — none of which fits on the bare `event_vendors` link — so `vendors` gains a real table again, with an auth shape mirroring `event_staff`/`clients` (`auth_user_id`, `invite_status`, `invited_at`, self-service activation via `activate_own_vendor_account`).
+Vendor was documented as explicitly login-less: a Contact is "a Vendor on Event X" purely by being on that Event's `event_vendors` list, with no fields or account of its own (see `20260901130000_drop_vendors_table.sql`, which removed an earlier `vendors` table for exactly that reason). The Vendor Portal reverses that: a Vendor needs to see, for one Event, when and where to arrive, an optional setup time/location and a photo of where to set up, and parking instructions — none of which fits on the bare `event_vendors` link — so `vendors` gains a real table again, with an auth shape mirroring `event_staff`/`clients` (`auth_user_id`, `invite_status`, `invited_at`, self-service activation via `activate_own_vendor_account`).
 
 Two things make this more than a straight copy of [`0013-clients-can-log-in`](./0013-clients-can-log-in.md):
 

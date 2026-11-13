@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: Toolbars were narrowed afterwards by [`0024`](./0024-remove-highlight-and-narrow-image-text-toolbar.md). Paragraph is now **italic only**, and Image & Text is **bold + italic** (no highlight, no headings). The Title/Paragraph split itself still holds.
+
 # Title and Paragraph replace the single Text block
 
 The original `text` Content Block was one type doing two jobs: a full toolbar (bold, italic, highlight, H2, H3, paragraph) covering both "this is a section heading" and "this is body copy" content, with the admin picking which by clicking a formatBlock button rather than by picking a block type.

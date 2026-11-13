@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: Optional pausable autoplay was later added. See [`0022-carousel-autoplay`](./0022-carousel-autoplay.md). Touch/swipe is still out of scope.
+
 # Gallery gained a carousel display mode
 
 `docs/adr/0018-four-content-block-types.md` deliberately left the interactive carousel out of the original mockup's layouts: `gallery` rendered every image as a static responsive grid, and building real arrow/dot navigation was judged not worth the added client-side complexity for the first version of Content Blocks.

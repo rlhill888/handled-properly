@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: The decision still holds; the implementation details below have drifted. Sanitizers now live in `src/lib/blocks-sanitize.ts`: `sanitizeBlockHtml` allows `b, strong, i, em, p, br` (Image & Text), and `sanitizeParagraphHtml` allows `i, em, p, br` (Paragraph). Highlight spans and headings were removed by [`0024`](./0024-remove-highlight-and-narrow-image-text-toolbar.md). They run via `parseBlocks` in `createBlogPost`/`updateBlogPost` only (there is no `updateAboutContent`). Blocks render publicly only on `/events/[slug]`, since `/about` no longer uses them.
+
 # Content Block HTML is sanitized server-side before storage
 
 Every other place this codebase stores admin-authored HTML verbatim, unsanitized — most notably Email Send's `body_html` (`src/app/portal/admin/email-manager/ComposeForm.tsx`'s `.richBody` editor). The first draft of the Content Block feature followed that precedent and stored `text`/`image_text` block HTML as-is too.

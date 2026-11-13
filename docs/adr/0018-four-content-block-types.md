@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: Several parts of this have since changed. Content Blocks now power **Blog Post bodies only**; the About page stopped using them ([`0031`](./0031-about-page-hand-coded-not-block-driven.md)–[`0034`](./0034-about-page-editable-fields-not-blocks.md)). The carousel was added back as a Gallery display mode ([`0021`](./0021-gallery-carousel-option.md), [`0022`](./0022-carousel-autoplay.md)). `text` was replaced by `title` + `paragraph` ([`0023`](./0023-title-and-paragraph-replace-text.md)). `features` and `cta` were added ([`0030`](./0030-heading-and-features-and-cta-blocks.md)) and later removed from the "add block" menu. The current set is eight renderable types (`src/lib/blocks.ts`), six of them addable. The sizing reasoning below still holds.
+
 # Content Block types, not a full page-builder layout library
 
 The About page and Blog Post bodies are composed of admin-stacked Content Blocks (see `CONTEXT.md`), inspired by a Wix-style page builder mockup showing several distinct layouts: an image+headline section, an image+story section, an interactive image carousel with arrows and dots, a 3-image grid with captions, and a dark "statement" banner.

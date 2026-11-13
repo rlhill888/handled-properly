@@ -2,6 +2,8 @@
 status: accepted
 ---
 
+> **Note**: The `email_send_forms` many-to-many described here is still current. The Event/Assignment scoping it contrasts against was later retired by [`0014`](./0014-forms-no-longer-scoped-to-event-or-assignment.md), so "`target_type`/`target_id` keeps doing exactly what it did before" no longer holds.
+
 # A Form can be attached to many Email Sends, unlike Event/Assignment scoping
 
 [`0008-forms-are-not-reusable-templates`](./0008-forms-are-not-reusable-templates.md) established that a Form is never shared across multiple targets — reuse means creating another Form. In practice this made Email Sends worse than Events/Assignments: the same registration or feedback Form the admin already built and scoped to an Event couldn't also be emailed out, and a Form couldn't be sent in more than one Email Send without duplicating it field-for-field.
