@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1500" viewBox="0 0 1200 1500">
+  <!-- Placeholder for How It Works step 3. The real image should be 1200 x 1500 px (4:5):
+       desktop shows all of it; phones show only the centre 1200 x 1200 square (dashed). -->
+  <rect width="1200" height="1500" fill="#ebebeb"/>
+  <rect x="28" y="178" width="1144" height="1144" fill="none" stroke="#b5b5b5" stroke-width="3" stroke-dasharray="18 14"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle" fill="#8a8a8a">
+    <text x="600" y="92" font-size="34" font-weight="700" letter-spacing="5">DESKTOP SHOWS THE FULL IMAGE</text>
+    <text x="600" y="230" font-size="34" font-weight="700" letter-spacing="5">PHONES SHOW THIS SQUARE · 1200 × 1200</text>
+    <g transform="translate(600 610)" fill="none" stroke="#a8a8a8" stroke-width="10" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="-110" y="-85" width="220" height="170" rx="14"/>
+      <circle cx="45" cy="-30" r="20"/>
+      <path d="M-110 60 L-40 -10 L20 50 L55 20 L110 70"/>
+    </g>
+    <text x="600" y="800" font-size="40" font-weight="700" letter-spacing="8">STEP 3 IMAGE</text>
+    <text x="600" y="905" font-size="104" font-weight="800" fill="#5c5c5c">1200 × 1500 px</text>
+    <text x="600" y="975" font-size="40" font-weight="400">4:5 portrait · JPG or PNG</text>
+  </g>
+</svg>

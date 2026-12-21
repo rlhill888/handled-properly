@@ -6,9 +6,10 @@
    margin on this section can't collapse out past it. It ends up trapped
    as extra (uncolored) height inside the wrapper instead of real space
    after it, showing as a band of blank space beneath the card. White
-   against the dark hero photo above and the dark Featured Events section
-   below (see FeaturedEvents.module.css) is what gives this its own
-   boundaries, rather than a border. */
+   between the black Featured Events section above (see
+   FeaturedEvents.module.css) and the black Trusted By section below (see
+   TrustedBy.module.css) is what gives this its own boundaries, rather
+   than a border. */
 .section {
   position: relative;
   overflow: hidden;
@@ -92,10 +93,10 @@
   color: #0a0a0a;
 }
 
-/* Dark-on-white, matching the site's usual primary-button treatment --
-   this card's background is now white, so the button no longer needs to
-   invert away from it. */
+/* Dark-on-white, matching the site's usual primary-button treatment. */
 .cta {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
@@ -115,6 +116,35 @@
 
 .cta:hover {
   opacity: 0.85;
+}
+
+/* The same sweep of light as the site's other "start planning" buttons
+   (see AboutIntro's .ctaSheen), in white to show on black. Positioned out
+   of the flex row, so the label and arrow stay at either end. */
+.ctaSheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctaSheen {
+    animation: builtCtaShine 3.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes builtCtaShine {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(280%) skewX(-12deg);
+  }
 }
 
 @media (min-width: 900px) {

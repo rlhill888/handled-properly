@@ -22,7 +22,6 @@ export default function TrustedBy({ partners }: { partners: TrustedPartner[] }) 
   return (
     <section className={styles.section}>
       <ScrollReveal className={styles.label}>
-        <span className={styles.labelLine} aria-hidden="true" />
         <span>
           TRUSTED BY
           <br />

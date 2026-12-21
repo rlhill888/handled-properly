@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import ArrowIcon from "@/components/icons/ArrowIcon";
 import styles from "./Navbar.module.css";
@@ -12,10 +12,44 @@ const NAV_LINKS = [
   { label: "Contact", href: "/contact" },
 ];
 
-export default function Navbar() {
+// Matches the breakpoint in Navbar.module.css where the bar switches to
+// the hamburger layout.
+const MOBILE_QUERY = "(max-width: 900px)";
+
+// How far the page has to scroll before an awaitScrollOnMobile bar slides
+// in. Small but above zero, so iOS rubber-band bounce at the very top
+// doesn't flash it.
+const REVEAL_AFTER_PX = 20;
+
+function subscribeToScroll(onChange: () => void) {
+  window.addEventListener("scroll", onChange, { passive: true });
+  return () => window.removeEventListener("scroll", onChange);
+}
+
+const isNearTop = () => window.scrollY < REVEAL_AFTER_PX;
+
+type NavbarProps = {
+  /** Shown as the logo text in the bar and the drawer. */
+  brandName?: string;
+  /** Mobile only: keep the bar hidden at the top of the page, so the
+   *  page's first section starts at the top of the screen, and slide it in
+   *  once the visitor scrolls down. Desktop is unchanged. */
+  awaitScrollOnMobile?: boolean;
+};
+
+export default function Navbar({
+  brandName = "Handled Properly",
+  awaitScrollOnMobile = false,
+}: NavbarProps) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const [hidden, setHidden] = useState(false);
+  // True in the server render so the bar is already hidden on first paint
+  // instead of showing and then sliding away; corrected right after
+  // hydration if the page loaded already scrolled (reload, back
+  // navigation). The CSS only acts on it at mobile widths.
+  const atTop = useSyncExternalStore(subscribeToScroll, isNearTop, () => true);
+  const logoText = brandName.toUpperCase();
 
   // Same drawer UX as the portal's mobile nav (PortalSidebar): locks
   // background scroll while open and closes on Escape, not just on
@@ -38,15 +72,21 @@ export default function Navbar() {
   // Hide the bar on scroll-down, reveal it on scroll-up. Skipped while the
   // drawer is open so the bar doesn't slide away behind it, and ignored
   // near the top so the page doesn't flicker the bar on tiny scroll jitter.
+  // With awaitScrollOnMobile on a phone, the bar instead stays hidden at the
+  // top and stays shown once scrolled: hiding it on scroll-down would mean
+  // it never appeared while the visitor scrolls down.
   useEffect(() => {
     let lastY = window.scrollY;
+    const mobile = window.matchMedia(MOBILE_QUERY);
 
     const handleScroll = () => {
       const y = window.scrollY;
       const delta = y - lastY;
 
       if (!menuOpen) {
-        if (y < 80) {
+        if (awaitScrollOnMobile && mobile.matches) {
+          setHidden(false);
+        } else if (y < 80) {
           setHidden(false);
         } else if (delta > 0) {
           setHidden(true);
@@ -60,14 +100,23 @@ export default function Navbar() {
 
     window.addEventListener("scroll", handleScroll, { passive: true });
     return () => window.removeEventListener("scroll", handleScroll);
-  }, [menuOpen]);
+  }, [menuOpen, awaitScrollOnMobile]);
+
+  const headerClass = [
+    styles.header,
+    hidden ? styles.headerHidden : "",
+    awaitScrollOnMobile ? styles.headerAwaitScroll : "",
+    awaitScrollOnMobile && atTop ? styles.headerAtTop : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
 
   return (
     <>
-      <header className={`${styles.header} ${hidden ? styles.headerHidden : ""}`}>
+      <header className={headerClass}>
         <div className={styles.bar}>
           <a href="/" className={styles.logo}>
-            <span className={styles.logoText}>HANDLED PROPERLY</span>
+            <span className={styles.logoText}>{logoText}</span>
           </a>
 
           <nav className={styles.nav}>
@@ -122,7 +171,7 @@ export default function Navbar() {
         aria-label="Menu"
       >
         <div className={styles.drawerHeader}>
-          <span className={styles.drawerLogo}>HANDLED PROPERLY</span>
+          <span className={styles.drawerLogo}>{logoText}</span>
           <button
             type="button"
             className={styles.drawerClose}
@@ -134,7 +183,6 @@ export default function Navbar() {
         </div>
 
         <nav className={styles.drawerNav}>
-          <span className={styles.drawerNavEyebrow}>Navigation</span>
           <ul className={styles.drawerNavList}>
             {NAV_LINKS.map((link) => {
               const isActive = pathname === link.href;
@@ -145,13 +193,8 @@ export default function Navbar() {
                     className={`${styles.drawerNavLink} ${isActive ? styles.drawerNavLinkActive : ""}`}
                     onClick={() => setMenuOpen(false)}
                   >
-                    <span className={styles.drawerNavLinkLabel}>
-                      {link.label}
-                      {isActive && <span className={styles.drawerNavDot} aria-hidden="true" />}
-                    </span>
-                    <span className={styles.drawerNavArrow}>
-                      <ArrowIcon />
-                    </span>
+                    {link.label}
+                    {isActive && <span className={styles.drawerNavDot} aria-hidden="true" />}
                   </a>
                 </li>
               );
@@ -160,8 +203,8 @@ export default function Navbar() {
         </nav>
 
         <a href="/get-started" className={styles.drawerCta} onClick={() => setMenuOpen(false)}>
-          <span>Get Started</span>
-          <ArrowIcon direction="up-right" />
+          <span className={styles.drawerCtaSheen} aria-hidden="true" />
+          Start planning with me today
         </a>
       </div>
     </>

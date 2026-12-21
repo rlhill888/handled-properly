@@ -163,20 +163,23 @@
   left: 0;
   bottom: 0;
   z-index: 201;
-  width: 82%;
-  max-width: 320px;
+  width: 86%;
+  max-width: 340px;
   display: flex;
   flex-direction: column;
   background: #ffffff;
   padding: 24px 20px;
-  box-shadow: 12px 0 40px rgba(10, 10, 10, 0.12);
   transform: translateX(-100%);
-  transition: transform 0.3s ease;
+  transition: transform 0.3s ease, box-shadow 0.3s ease;
   overflow: hidden;
 }
 
+/* The shadow only while open: parked off-screen to the left, the closed
+   drawer's shadow (it reaches ~50px past its right edge) would otherwise
+   show as a grey band down the left edge of every white section. */
 .drawerOpen {
   transform: translateX(0);
+  box-shadow: 12px 0 40px rgba(10, 10, 10, 0.12);
 }
 
 .drawerHeader {
@@ -185,7 +188,7 @@
   display: flex;
   align-items: center;
   padding-bottom: 20px;
-  margin-bottom: 24px;
+  margin-bottom: 8px;
   border-bottom: 1px solid var(--border);
 }
 
@@ -226,16 +229,6 @@
   overflow-y: auto;
 }
 
-.drawerNavEyebrow {
-  display: block;
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  color: var(--muted);
-  margin-bottom: 8px;
-}
-
 .drawerNavList {
   display: flex;
   flex-direction: column;
@@ -246,16 +239,13 @@
   border-bottom: 1px solid var(--border);
 }
 
-.drawerNavItem:first-child {
-  border-top: 1px solid var(--border);
-}
-
+/* Just the page names, big and bold, one per row; the first row sits
+   right under the header's divider, so it has no top border of its own. */
 .drawerNavLink {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 16px 2px;
+  gap: 10px;
+  padding: 18px 0;
   font-size: clamp(22px, 7vw, 26px);
   font-weight: 800;
   letter-spacing: -0.02em;
@@ -268,23 +258,13 @@
   opacity: 0.6;
 }
 
-.drawerNavLinkLabel {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
+/* Marks the current page. */
 .drawerNavDot {
+  flex-shrink: 0;
   width: 6px;
   height: 6px;
   border-radius: 50%;
   background: #0a0a0a;
-}
-
-.drawerNavArrow {
-  flex-shrink: 0;
-  font-size: 16px;
-  color: #0a0a0a;
 }
 
 .drawerNavLinkActive,
@@ -293,13 +273,16 @@
   opacity: 1;
 }
 
+/* The same button as the About section's "Start planning with me today"
+   (AboutIntro.module.css): rounded corners, same type, same shine. Full
+   width along the bottom of the drawer. */
 .drawerCta {
   position: relative;
   z-index: 1;
-  display: inline-flex;
+  overflow: hidden;
+  display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
   margin-top: 20px;
   background: #0a0a0a;
   color: #ffffff;
@@ -307,13 +290,49 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  padding: 14px 20px;
-  border-radius: 2px;
+  text-align: center;
+  padding: 16px 12px;
+  border-radius: 6px;
   transition: opacity 0.2s ease;
 }
 
 .drawerCta:hover {
   opacity: 0.85;
+}
+
+/* On the narrowest phones, slightly tighter type keeps the label on one
+   line, like the About button does. */
+@media (max-width: 359px) {
+  .drawerCta {
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+}
+
+.drawerCtaSheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .drawerCtaSheen {
+    animation: drawerCtaShine 3.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes drawerCtaShine {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(280%) skewX(-12deg);
+  }
 }
 
 @media (min-width: 900px) {
@@ -335,5 +354,25 @@
 
   .bar {
     padding: 16px 24px;
+  }
+
+  /* awaitScrollOnMobile (see Navbar.tsx): fixed instead of sticky so the
+     bar takes no room in the page while it's hidden at the top -- the
+     first section starts at the top of the screen rather than under an
+     empty white strip. Visibility rides along with transform so the
+     hidden bar can't be tabbed to; visibility switches to visible at the
+     start of the slide-in and to hidden only at the end of the slide-out. */
+  .headerAwaitScroll {
+    position: fixed;
+    left: 0;
+    right: 0;
+    transition:
+      transform 0.25s ease,
+      visibility 0.25s;
+  }
+
+  .headerAtTop {
+    transform: translateY(-100%);
+    visibility: hidden;
   }
 }

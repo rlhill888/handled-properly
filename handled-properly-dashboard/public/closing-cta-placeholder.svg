@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="1350" viewBox="0 0 2400 1350">
+  <!-- Placeholder for the closing "Let's start planning" section's background.
+       The real photo should be at least 2400 x 1350 px (16:9), subject in the
+       middle. Phones show the full height but only a centre strip, so the
+       size is written at the top and bottom centre; desktops show the full
+       width but only the middle band, so it is also written at each side's
+       outer edge (outside what phones show). The centre stays empty because
+       the section's text sits there. -->
+  <rect width="2400" height="1350" fill="#2b2b2b"/>
+  <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle">
+    <text x="1200" y="141" font-size="60" font-weight="800" fill="#d6d6d6">2400 × 1350 px</text>
+    <text x="1200" y="187" font-size="28" font-weight="700" letter-spacing="6" fill="#9a9a9a">BACKGROUND · 16:9</text>
+    <text x="1200" y="1221" font-size="60" font-weight="800" fill="#d6d6d6">2400 × 1350 px</text>
+    <text x="1200" y="1267" font-size="28" font-weight="700" letter-spacing="6" fill="#9a9a9a">BACKGROUND · 16:9</text>
+    <text x="116" y="638" font-size="44" font-weight="800" fill="#d6d6d6">2400 ×</text>
+    <text x="116" y="688" font-size="44" font-weight="800" fill="#d6d6d6">1350 px</text>
+    <text x="116" y="730" font-size="24" font-weight="700" letter-spacing="5" fill="#9a9a9a">16:9</text>
+    <text x="2284" y="638" font-size="44" font-weight="800" fill="#d6d6d6">2400 ×</text>
+    <text x="2284" y="688" font-size="44" font-weight="800" fill="#d6d6d6">1350 px</text>
+    <text x="2284" y="730" font-size="24" font-weight="700" letter-spacing="5" fill="#9a9a9a">16:9</text>
+  </g>
+</svg>

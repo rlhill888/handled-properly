@@ -7,9 +7,8 @@
   border-bottom: 1px solid var(--border);
 }
 
-/* Same eyebrow language used sitewide (a short line + uppercase, letter-
-   spaced micro-label -- see .stepLabel/.stepLabelLine in HowItWorks) so
-   this section reads as part of the same design system instead of a
+/* An eyebrow label (uppercase, letter-spaced micro-label) so this
+   section reads as part of the same design system instead of a
    one-off plain caption. Darker + a touch larger than a typical eyebrow
    (rather than the muted gray it started as) so it reads as a real
    section header, not a caption competing with the marquee for
@@ -25,13 +24,6 @@
   line-height: 1.5;
   color: #0a0a0a;
   white-space: nowrap;
-}
-
-.labelLine {
-  width: 20px;
-  height: 1px;
-  background: #0a0a0a;
-  flex-shrink: 0;
 }
 
 /* Continuously-scrolling marquee -- overflow: hidden clips the track to
@@ -114,10 +106,36 @@
 }
 
 @media (max-width: 899px) {
+  /* Black on mobile, between the white How It Works section above and
+     the light Services section below, to keep the light/dark
+     alternation down the page (see page.module.css's order).
+     The hairline borders that separate it from white neighbors on
+     desktop aren't needed against black. */
   .section {
     flex-direction: column;
     align-items: flex-start;
     gap: 28px;
+    background: #0a0a0a;
+    border-top: none;
+    border-bottom: none;
+  }
+
+  .label {
+    color: #ffffff;
+  }
+
+  .item {
+    color: rgba(255, 255, 255, 0.6);
+  }
+
+  .item::after {
+    background: rgba(255, 255, 255, 0.35);
+  }
+
+  /* Partner logos are uploaded for a white background (usually dark
+     marks); inverting turns them light so they stay visible on black. */
+  .logo {
+    filter: grayscale(1) invert(1);
   }
 
   .carousel {
