@@ -1,0 +1,83 @@
+/* Over everything, Navbar (z-index 50) and its drawer (201) included. The
+   panels end up off-screen; the visibility switch afterwards takes the
+   whole layer out of the way once they're gone. */
+.intro {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  pointer-events: none;
+  animation: siteIntroDone 0s linear 1.1s forwards;
+}
+
+/* Set by SiteIntro.tsx's script on a repeat visit in the same tab. */
+.intro[data-skip] {
+  display: none;
+}
+
+/* Each column slides up and off with a sharp ease in-out, 50ms after the
+   one to its left: about 0.85s from first paint to a clear screen on
+   phones, 0.95s on desktop. The thin right border draws the grid line
+   between columns, and the brighter bottom edge reads as a strip of light
+   sweeping up the screen as they lift. */
+.panel {
+  position: relative;
+  background: #0a0a0a;
+  border-right: 1px solid rgba(255, 255, 255, 0.09);
+  animation: siteIntroLift 0.6s cubic-bezier(0.76, 0, 0.24, 1) both;
+  animation-delay: calc(0.08s + var(--panel) * 0.05s);
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 1px;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.panel:last-child {
+  border-right: none;
+}
+
+/* Phones: 4 wider columns rather than 6 slivers. */
+.panel:nth-child(n + 5) {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .intro {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .panel:nth-child(n + 5) {
+    display: block;
+  }
+}
+
+@media (max-width: 899px) {
+  .panel:nth-child(4) {
+    border-right: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .intro {
+    display: none;
+  }
+}
+
+@keyframes siteIntroLift {
+  to {
+    transform: translateY(-100%);
+  }
+}
+
+@keyframes siteIntroDone {
+  to {
+    visibility: hidden;
+  }
+}

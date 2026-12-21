@@ -1,7 +1,38 @@
+/* Light grey, between How It Works (white) and the closing call to action
+   (black). */
 .section {
+  background: var(--surface);
+  color: #0a0a0a;
+}
+
+.header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 48px 40px 32px;
+}
+
+.eyebrow {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.heading {
+  max-width: 22ch;
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+/* The four areas: one under another on phones, side by side when there's
+   room, divided by hairlines. */
+.areas {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-  background: var(--surface);
+  border-top: 1px solid var(--border);
 }
 
 .card {
@@ -22,11 +53,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   background: #0a0a0a;
   color: #ffffff;
-  font-size: 14px;
 }
 
 .title {
@@ -34,7 +64,6 @@
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: #0a0a0a;
 }
 
 .description {
@@ -43,10 +72,78 @@
   color: var(--muted);
 }
 
-.arrow {
-  margin-top: 6px;
-  font-size: 16px;
+/* The full list of services: one column on phones, two on tablets, four
+   on desktop. */
+.more {
+  padding: 40px 40px 56px;
+}
+
+.moreHeading {
+  margin-bottom: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.list {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 28px 32px;
+  list-style: none;
+}
+
+@media (min-width: 640px) {
+  .list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+.item {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+/* Outlined, so the list reads as a step below the solid area icons. */
+.itemIcon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #0a0a0a;
   color: #0a0a0a;
+}
+
+.itemTitle {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+.itemDescription {
+  margin-top: 4px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.itemLink {
+  color: #0a0a0a;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 @media (min-width: 1100px) {

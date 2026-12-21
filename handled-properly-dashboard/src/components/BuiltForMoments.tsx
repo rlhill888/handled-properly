@@ -74,6 +74,7 @@ export default function BuiltForMoments() {
             action offered here now, so there's no need for the two-button
             row that used to live elsewhere on mobile. */}
         <a href="/get-started" className={styles.cta}>
+          <span className={styles.ctaSheen} aria-hidden="true" />
           <span>Start Planning</span>
           <ArrowIcon direction="up-right" />
         </a>

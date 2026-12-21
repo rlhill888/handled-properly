@@ -1,0 +1,236 @@
+/* Black, after the white About section. position + z-index lift it over
+   AmbientBackground's dot grid (z-index 1) so the dots don't sit on the
+   photos, and make it the stacking context LineArt sits at the bottom of;
+   Navbar (z-index 50) still sits on top. Padding and type follow Featured
+   Events, so the two read as a pair. The small top padding on phones keeps
+   the heading in view at the bottom of the first screen, under Hero and
+   the About section. */
+.section {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 16px 40px 32px;
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+@media (min-width: 900px) {
+  .section {
+    gap: 40px;
+    padding: 36px 40px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .section {
+    padding: 48px 120px;
+  }
+}
+
+.titleGroup {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.heading {
+  font-size: clamp(28px, 4vw, 40px);
+  font-weight: 800;
+  line-height: 1.15;
+}
+
+.subtext {
+  font-size: 16px;
+  line-height: 1.5;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+/* Desktop: the events side by side as cards, two to a row, four from
+   1100px. Hidden on mobile, which gets EventSlider instead. */
+.grid {
+  display: none;
+}
+
+@media (min-width: 900px) {
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 24px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Title and location, then the button pinned to the bottom, so buttons
+   line up across a row even when one title runs to two lines. */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cardAction {
+  margin-top: auto;
+}
+
+.photo {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: 2px;
+  background: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 60%, #2a2a2a 100%);
+}
+
+.image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.card:hover .image {
+  transform: scale(1.06);
+}
+
+.photoTile {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+}
+
+.cardTitle {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.location {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 6px;
+  font-size: 13px;
+  color: rgba(255, 255, 255, 0.6);
+}
+
+/* The FEB / 13 tile over a photo's corner. */
+.dateTile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  padding: 7px 8px 8px;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #0a0a0a;
+  line-height: 1;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.18);
+}
+
+.dateMonth {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.dateDay {
+  margin-top: 4px;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+/* Same rounding and type as the About section's "Start planning" button.
+   Buy Tickets is solid white; Learn More, the softer action, outlined. */
+.action {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 150px;
+  padding: 13px 20px;
+  border: 1px solid #ffffff;
+  border-radius: 6px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition:
+    opacity 0.2s ease,
+    background 0.2s ease,
+    color 0.2s ease;
+}
+
+.actionPrimary {
+  background: #ffffff;
+  color: #0a0a0a;
+}
+
+.actionPrimary:hover {
+  opacity: 0.85;
+}
+
+.actionSecondary {
+  background: transparent;
+  color: #ffffff;
+}
+
+.actionSecondary:hover {
+  background: #ffffff;
+  color: #0a0a0a;
+}
+
+/* The same shine as the About section's "Start planning" button: a band
+   of light crossing in the first third of each 3.6s cycle. Dark on the
+   white Buy Tickets button, light on the outlined Learn More one. */
+.actionSheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(10, 10, 10, 0.14), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+.actionSecondary .actionSheen {
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .actionSheen {
+    animation: upcomingActionShine 3.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes upcomingActionShine {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(280%) skewX(-12deg);
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,0 +1,37 @@
+/* z-index: -1 puts it under all of the section's content but over its
+   background, as long as the section is its own stacking context (see
+   LineArt.tsx). Mobile only. */
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  pointer-events: none;
+}
+
+@media (min-width: 900px) {
+  .art {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wave {
+    animation: lineArtDrift 22s ease-in-out infinite alternate;
+  }
+
+  .wave2 {
+    animation-duration: 30s;
+    animation-direction: alternate-reverse;
+  }
+}
+
+@keyframes lineArtDrift {
+  from {
+    transform: translateX(-16px);
+  }
+  to {
+    transform: translateX(16px);
+  }
+}

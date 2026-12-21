@@ -1,14 +1,18 @@
 import styles from "./Footer.module.css";
 
-export default function Footer() {
+type FooterProps = {
+  brandName?: string;
+};
+
+export default function Footer({ brandName = "Handled Properly" }: FooterProps) {
   return (
     <footer className={styles.footer}>
       <div className={styles.brand}>
         <span className={styles.logoMark} aria-hidden="true" />
-        <span className={styles.logoText}>HANDLED PROPERLY</span>
+        <span className={styles.logoText}>{brandName.toUpperCase()}</span>
       </div>
       <p className={styles.copy}>
-        © {new Date().getFullYear()} Handled Properly. All rights reserved.
+        © {new Date().getFullYear()} {brandName}. All rights reserved.
       </p>
     </footer>
   );

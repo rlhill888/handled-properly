@@ -3,30 +3,33 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import styles from "./HowItWorks.module.css";
 
+// Each step's image should be 1200 x 1500 px (4:5 portrait): desktop shows
+// all of it, phones only its centre 1200 x 1200 square. The placeholders
+// in public/ spell that out until the real photos are in.
 const PROCESS_STEPS = [
   {
     title: "Tell us about your event",
     description:
       "Send an inquiry through Start Planning Your Event and we'll follow up personally to talk through the details — no account or commitment required.",
-    image: "/how-it-works-1.png",
+    image: "/how-it-works-placeholder-1.svg",
   },
   {
     title: "We build your plan",
     description:
       "Vendors, timelines, and tasks all get organized in one place before anything is locked in, so you know exactly what's happening and when.",
-    image: "/how-it-works-2.png",
+    image: "/how-it-works-placeholder-2.svg",
   },
   {
     title: "Your team gets to work",
     description:
       "Staff are scheduled and roles are assigned ahead of time — everyone can see exactly what they're responsible for.",
-    image: "/how-it-works-3.png",
+    image: "/how-it-works-placeholder-3.svg",
   },
   {
     title: "We're there on the day",
     description:
       "From setup to breakdown, we're handling the moving pieces so you can actually be present for your own event.",
-    image: "/how-it-works-4.png",
+    image: "/how-it-works-placeholder-4.svg",
   },
 ];
 
@@ -135,11 +138,7 @@ export default function HowItWorks() {
                   key={step.title}
                   className={i === active ? `${styles.stepPanel} ${styles.stepPanelActive}` : styles.stepPanel}
                 >
-                  <p className={styles.stepLabel}>
-                    <span className={styles.stepLabelLine} />
-                    STEP {String(i + 1).padStart(2, "0")} OF{" "}
-                    {String(PROCESS_STEPS.length).padStart(2, "0")}
-                  </p>
+                  <p className={styles.stepLabel}>STEP {i + 1}</p>
                   <p className={styles.stepTitle}>{step.title}</p>
                   <p className={styles.stepDescription}>{step.description}</p>
                 </div>

@@ -13,6 +13,16 @@
   order: 10;
 }
 
+/* Right under Hero on both breakpoints. */
+.aboutIntro {
+  order: 12;
+}
+
+/* Right under the About section on both breakpoints. */
+.upcomingEvents {
+  order: 13;
+}
+
 /* margin-bottom lives here rather than on BuiltForMoments' own .section --
    see the comment in BuiltForMoments.module.css for why putting it there
    trapped it as blank space inside this wrapper instead of a real gap
@@ -22,8 +32,9 @@
   margin-bottom: 20px;
 }
 
+/* Right under How It Works (order: 40), above Services. */
 .trustedBy {
-  order: 30;
+  order: 45;
 }
 
 .services {
@@ -38,9 +49,9 @@
   order: 60;
 }
 
-/* Sits right after BuiltForMoments (order: 20) on both breakpoints --
-   on desktop, where BuiltForMoments renders nothing, this just means
-   Featured Events comes right after Hero. */
+/* After the BuiltForMoments wrapper on both breakpoints: under the
+   "Every detail" card on mobile; on desktop, where that card renders
+   nothing, its 20px margin stays as the gap above this section. */
 .featuredEvents {
   order: 21;
 }

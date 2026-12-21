@@ -1,0 +1,246 @@
+/* Plain white, no texture -- a calm break between Hero's video and
+   Featured Events. z-index 2 lifts it above AmbientBackground's fixed
+   dot grid (z-index 1, laid over the rest of the page on purpose) so the
+   dots don't show here either; Navbar (z-index 50) still sits on top. */
+.section {
+  position: relative;
+  z-index: 2;
+  background: #ffffff;
+  color: #0a0a0a;
+}
+
+/* Side padding matches Hero's text on mobile (40px) and its left edge on
+   wide desktop (120px inside the same 1440px column).
+
+   On phones the whole section is kept short -- no photo, tight vertical
+   spacing -- so Featured Events' title shows at the bottom of the first
+   screen under Hero, inviting a scroll. Desktop (min-width: 900px below)
+   has room for the photo and roomier spacing. Tuned so the title fully
+   shows on a typical iPhone in Safari (about 660px visible on load). */
+.inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 20px 40px;
+}
+
+.layout {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+/* Aspect ratio is set inline from PHOTO_SIZE in AboutIntro.tsx. Desktop
+   only -- see .inner. */
+.photo {
+  display: none;
+  position: relative;
+  width: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #f2f2f2;
+}
+
+.photoImage {
+  object-fit: cover;
+}
+
+/* Stand-in until the real photo is added: says what goes here and at
+   what size. */
+.photoPlaceholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px dashed #c4c4c4;
+  border-radius: 2px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.photoPlaceholderIcon {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+}
+
+.photoPlaceholderSize {
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  color: #767676;
+}
+
+.copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* Close to the "Every detail" card's headline size on phones, so it
+   reads as a section heading rather than competing with Hero's name. */
+.headline {
+  font-size: clamp(22px, 5.6vw, 36px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+  color: #0a0a0a;
+}
+
+/* "7+ years" and "into unforgettable events." in grey, leaving "turning
+   bold ideas" as the black focus. Colored by word rather than by line, so
+   it reads the same however the headline wraps. The lightest grey that
+   still meets WCAG AA contrast on white at any size. */
+.headlineMuted {
+  color: #767676;
+}
+
+/* Two lines in different styles, the second smaller and lighter: italic,
+   then a small uppercase tracked list. The smaller line's grey is the
+   lightest that still meets WCAG AA contrast on white at that size.
+   text-wrap: balance splits any line that does wrap (the long last one, or
+   anything on a very narrow phone) evenly instead of leaving a single word
+   on its own. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 520px;
+  margin-top: 4px;
+  text-wrap: balance;
+}
+
+.lineMedium {
+  font-size: clamp(15px, 3.9vw, 18px);
+  font-style: italic;
+  line-height: 1.4;
+  color: #555555;
+}
+
+.lineSmall {
+  margin-top: 2px;
+  font-size: clamp(10.5px, 2.8vw, 12px);
+  font-weight: 700;
+  line-height: 1.7;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #767676;
+}
+
+/* Black, text only, sized to its label and lined up on the left with the
+   text above it, at every width. Corners a little rounder than the site's
+   other 2px buttons. position + overflow keep the shine (.ctaSheen) inside
+   the button's rounded edges. */
+.cta {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  background: #0a0a0a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 16px 20px;
+  border-radius: 6px;
+  margin-top: 4px;
+  transition: opacity 0.2s ease;
+}
+
+.cta:hover {
+  opacity: 0.85;
+}
+
+/* A band of light that sweeps across the button every few seconds: the
+   same shine as the closing "Start Planning Today" button (ClosingCta),
+   in white here to show on black. It crosses in the first third of each
+   3.6s cycle and waits out the rest, and the first pass starts just after
+   SiteIntro's curtain has cleared the screen. */
+.ctaSheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.28), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .ctaSheen {
+    animation: aboutCtaShine 3.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes aboutCtaShine {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(280%) skewX(-12deg);
+  }
+}
+
+/* "START PLANNING WITH ME TODAY" fits on one line at full size from
+   360px wide; below that, slightly tighter type and padding keep it on one
+   line down to 320px instead of wrapping to two. */
+@media (max-width: 359px) {
+  .cta {
+    padding: 16px;
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+}
+
+/* Desktop: photo on the left, text + button on the right, centered
+   against each other. */
+@media (min-width: 900px) {
+  /* Desktop only: Featured Events below is white here too (it's black on
+     mobile), so a hairline marks where one section ends. */
+  .section {
+    border-bottom: 1px solid var(--border);
+  }
+
+  .inner {
+    padding: 72px 40px;
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    gap: 56px;
+  }
+
+  .photo {
+    display: block;
+  }
+
+  .copy {
+    gap: 16px;
+  }
+
+  .cta {
+    margin-top: 8px;
+  }
+}
+
+@media (min-width: 1100px) {
+  .inner {
+    padding: 88px 120px;
+  }
+
+  .layout {
+    grid-template-columns: 5fr 6fr;
+    gap: 72px;
+  }
+}

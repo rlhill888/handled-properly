@@ -6,55 +6,7 @@
   padding: 36px 40px;
 }
 
-/* Hidden by default (desktop keeps this section's white background,
-   where these light strokes wouldn't show anyway) -- shown in the
-   max-width: 899px block below, alongside the rest of the mobile-only
-   black-background treatment. Same drifting technique as the "Every
-   detail" card, Hero, and the closing CTA. */
-.art {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  z-index: 0;
-  pointer-events: none;
-  display: none;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .wave {
-    animation-iteration-count: infinite;
-    animation-direction: alternate;
-    animation-timing-function: ease-in-out;
-  }
-
-  .wave1 {
-    animation-name: featuredWaveDrift;
-    animation-duration: 22s;
-  }
-
-  .wave2 {
-    animation-name: featuredWaveDrift;
-    animation-duration: 30s;
-    animation-direction: alternate-reverse;
-  }
-}
-
-@keyframes featuredWaveDrift {
-  from {
-    transform: translateX(-16px);
-  }
-  to {
-    transform: translateX(16px);
-  }
-}
-
-/* position: relative lifts these above .art (position: absolute) in
-   paint order -- without it, being non-positioned, they'd paint behind
-   an absolutely-positioned sibling regardless of DOM order. */
 .intro {
-  position: relative;
-  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -62,8 +14,8 @@
 }
 
 /* Overrides globals.css's [data-reveal] { opacity: var(--p) }, which maps
-   0 -> fully invisible. This section can peek a sliver above the fold
-   before any scroll (see HeroPeekAdjuster in page.tsx), landing this
+   0 -> fully invisible. On mobile this section sits directly under Hero
+   and starts partly above the fold before any scroll, landing this
    intro's reveal progress at some arbitrary low value on load instead of
    a clean 0 or 1 -- a faint, half-rendered ghost that read as broken.
    Remapping the same --p range to [0.4, 1] keeps a deliberate, always-
@@ -76,20 +28,13 @@
   opacity: calc(0.4 + var(--p, 0) * 0.6);
 }
 
-.eyebrow {
+/* The title and its subtext as one block, so on desktop (where .intro
+   becomes a row) they stay stacked on the left with the Explore link on
+   the right. */
+.titleGroup {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.18em;
-  color: var(--muted);
-}
-
-.eyebrowLine {
-  width: 20px;
-  height: 1px;
-  background: #0a0a0a;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .heading {
@@ -99,7 +44,15 @@
   color: #0a0a0a;
 }
 
+.subtext {
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
 .exploreLink {
+  position: relative;
+  overflow: hidden;
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -111,6 +64,62 @@
   text-transform: uppercase;
   padding: 14px 22px;
   color: #0a0a0a;
+}
+
+/* Mobile only (shown in the max-width: 899px block below): under the
+   events, white on the section's black, with the same rounding and type
+   as the About section's "Start planning" button. Full width between the
+   page's 40px edges, so it lines up with the heading on the left and the
+   arrows on both sides. */
+.exploreButton {
+  position: relative;
+  overflow: hidden;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #0a0a0a;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 16px 20px;
+  border-radius: 6px;
+  transition: opacity 0.2s ease;
+}
+
+.exploreButton:hover {
+  opacity: 0.85;
+}
+
+/* The same sweep of light as the site's "start planning" buttons (see
+   AboutIntro's .ctaSheen), on both "Explore All Events" buttons: the
+   outlined desktop link and the white mobile one. Dark, to show on their
+   light backgrounds. */
+.exploreSheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(10, 10, 10, 0.12), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .exploreSheen {
+    animation: exploreShine 3.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes exploreShine {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(280%) skewX(-12deg);
+  }
 }
 
 /* A continuously-scrolling marquee, not a static grid -- overflow: hidden
@@ -289,62 +298,61 @@
   }
 }
 
-/* This section now always sits directly under the "Built For Your Big
-   Moments" card (see page.module.css's shared order), which already
-   carries its own 56px bottom margin -- stacking the section's own top/
-   bottom padding on top of that (and whatever sits below) left noticeably
-   large gaps on mobile specifically. */
+/* Trimmed top/bottom padding on mobile: the full desktop padding left
+   noticeably large gaps between this section and its neighbors there. */
 @media (max-width: 899px) {
   .section {
-    padding-top: 16px;
-    padding-bottom: 16px;
-    /* Black, pairing with the "Every detail" card right above it (now
-       white -- see BuiltForMoments.module.css) for an alternating
-       light/dark rhythm down the mobile page. Text/border colors below
-       are inverted to match. */
+    padding-top: 32px;
+    padding-bottom: 32px;
+    /* Black, after the white "Every detail" card (see page.module.css's
+       order), for an alternating light/dark rhythm down the mobile page.
+       Text colors below are inverted to match. */
     background: #0a0a0a;
     color: #ffffff;
-  }
-
-  .art {
-    display: block;
-  }
-
-  .eyebrow {
-    color: rgba(255, 255, 255, 0.6);
-  }
-
-  .eyebrowLine {
-    background: #ffffff;
+    /* Lifts the section above AmbientBackground's fixed dot grid
+       (z-index: 1), which would otherwise sit faintly over the photos,
+       and makes it the stacking context LineArt sits at the bottom of. */
+    z-index: 2;
+    gap: 24px;
   }
 
   .heading {
     color: #ffffff;
   }
 
-  /* Plain text + arrow on mobile, not a bordered button -- matches the
-     reference look (eyebrow, bold two-line heading, then a plain
-     "EXPLORE ALL EVENTS ↗" line directly under it, no box). */
+  .subtext {
+    color: rgba(255, 255, 255, 0.7);
+  }
+
   .intro {
     gap: 12px;
   }
 
+  /* On mobile the way to the full list is .exploreButton, under the
+     events, instead. */
   .exploreLink {
-    border: none;
-    padding: 0;
-    margin-top: 8px;
-    color: #ffffff;
+    display: none;
   }
 
-  /* The looping marquee is a desktop/tablet thing -- mobile gets the
-     tap-to-expand diagonal strip below instead. */
+  .exploreButton {
+    display: flex;
+    margin-top: 4px;
+  }
+
+  /* The looping marquee is a desktop/tablet thing -- mobile gets
+     EventSlider instead (or the diagonal strip below; see
+     FeaturedEvents' mobileLayout). */
   .carousel {
     display: none;
   }
 }
 
-/* Driven by JS (a rAF loop translating .mobileTrack), not CSS scroll-snap
-   or a swipe gesture -- see FeaturedEvents.tsx. The scrollbar is hidden
+/* The .mobile* rules below style FeaturedEventsDiagonalStrip, the
+   original mobile layout (kept, but not shown unless FeaturedEvents gets
+   mobileLayout="diagonal").
+
+   Driven by JS (a rAF loop translating .mobileTrack), not CSS scroll-snap
+   or a swipe gesture -- see FeaturedEventsDiagonalStrip.tsx. The scrollbar is hidden
    since scrolling here isn't a user affordance, just how a manual swipe
    (which stops the ambient slide for good) works natively.
 
@@ -354,10 +362,7 @@
    diagonal tiles at either end look like they run off the screen, rather
    than floating in a padded gutter. */
 .mobileCarousel {
-  /* Lifts this above .art the same way .intro is (see its comment) --
-     doesn't change size/layout, just paint order. */
   position: relative;
-  z-index: 1;
   overflow-x: auto;
   overflow-y: hidden;
   margin-inline: -40px;
