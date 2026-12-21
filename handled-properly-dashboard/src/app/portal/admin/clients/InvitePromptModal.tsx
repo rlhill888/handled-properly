@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
 import Modal from "@/components/portal/Modal";
 import { inviteClient } from "./actions";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 // Shown right after a Client is created (NewClientButton) or an Application
@@ -17,23 +19,29 @@ export default function InvitePromptModal({
   client: { id: string; name: string } | null;
   onClose: () => void;
 }) {
-  const [isInviting, startInviting] = useTransition();
-  const [inviteError, setInviteError] = useState<string | null>(null);
+  const save = useSave();
+  const router = useRouter();
+  // Flips to the "Invited" confirmation immediately; a failed invite shows
+  // the save-error popup, and dismissing it flips back.
   const [inviteSent, setInviteSent] = useState(false);
 
   const handleClose = () => {
     onClose();
-    setInviteError(null);
     setInviteSent(false);
   };
 
   const handleInviteNow = () => {
     if (!client) return;
-    setInviteError(null);
-    startInviting(async () => {
-      const result = await inviteClient(client.id);
-      if (result?.error) setInviteError(result.error);
-      else setInviteSent(true);
+    setInviteSent(true);
+    void save(() => inviteClient(client.id), {
+      key: `client-invite:${client.id}`,
+      label: `Portal invite for ${client.name}`,
+      rollback: () => {
+      // An invite can fail AFTER the account was created (e.g. the email
+      // didn't send), so refetch rather than assume nothing changed.
+        setInviteSent(false);
+        router.refresh();
+      },
     });
   };
 
@@ -56,21 +64,18 @@ export default function InvitePromptModal({
                 {client.name} was added as a client. Invite them to the Client Portal now? You can
                 always invite them later.
               </p>
-              {inviteError && <p className={styles.error}>{inviteError}</p>}
               <div className={styles.actions}>
                 <button
                   type="button"
                   className={styles.primaryButton}
                   onClick={handleInviteNow}
-                  disabled={isInviting}
                 >
-                  {isInviting ? "Inviting…" : "Invite Now"}
+                  Invite Now
                 </button>
                 <button
                   type="button"
                   className={styles.secondaryButton}
                   onClick={handleClose}
-                  disabled={isInviting}
                 >
                   Invite Later
                 </button>

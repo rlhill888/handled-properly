@@ -162,7 +162,10 @@ export async function updateBlogPost(
   revalidatePath("/");
   revalidatePath("/events");
   revalidatePath(`/events/${existing.slug}`);
-  redirect("/portal/admin/website/blog");
+  revalidatePath(`/portal/admin/website/blog/${postId}/edit`);
+  // No redirect: the editor autosaves, so this runs on every change while
+  // the admin is still on the page.
+  return null;
 }
 
 export async function deleteBlogPost(postId: string): Promise<{ error?: string }> {

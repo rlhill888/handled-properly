@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useAutosaveNotify } from "./save/AutosaveForm";
 import SelectDropdown, { type SelectDropdownOption } from "./SelectDropdown";
 import { getInitials } from "@/lib/get-initials";
 import styles from "@/styles/admin-shared.module.css";
@@ -48,21 +49,31 @@ export default function MultiSelectField({
 }) {
   const [selectedIds, setSelectedIds] = useState<string[]>(initialSelectedIds);
 
+  // Inside an AutosaveForm, tell it the hidden inputs changed (after they've
+  // re-rendered — hence an effect rather than the click handler).
+  const notifyAutosave = useAutosaveNotify();
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    notifyAutosave("now");
+  }, [selectedIds, notifyAutosave]);
+
+  // Callback outside the state updater: updaters must stay pure (Strict
+  // Mode runs them twice, which would fire a save twice).
   const remove = (id: string) => {
-    setSelectedIds((current) => {
-      const next = current.filter((i) => i !== id);
-      onSelectionChange?.(next);
-      return next;
-    });
+    const next = selectedIds.filter((i) => i !== id);
+    setSelectedIds(next);
+    onSelectionChange?.(next);
   };
 
   const add = (id: string) => {
     if (selectedIds.includes(id)) return;
-    setSelectedIds((current) => {
-      const next = [...current, id];
-      onSelectionChange?.(next);
-      return next;
-    });
+    const next = [...selectedIds, id];
+    setSelectedIds(next);
+    onSelectionChange?.(next);
   };
 
   return (

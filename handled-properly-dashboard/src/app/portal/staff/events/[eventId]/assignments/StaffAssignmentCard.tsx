@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { staffSetStatus, staffPickupAssignment } from "./actions";
+import { useState } from "react";
+import { useStaffAssignmentSaves } from "./useStaffAssignmentSaves";
 import CommentsSection from "@/components/portal/CommentsSection";
 import CalendarIcon from "@/components/portal/CalendarIcon";
 import CheckCircleIcon from "@/components/portal/CheckCircleIcon";
@@ -71,7 +71,7 @@ export function isRestrictedForStaff(
 
 export default function StaffAssignmentCard({
   eventId,
-  assignment,
+  assignment: storedAssignment,
   currentStaffId,
   isLocked,
 }: {
@@ -80,8 +80,10 @@ export default function StaffAssignmentCard({
   currentStaffId: string | null;
   isLocked: boolean;
 }) {
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  // Not save failures (those go to the shared popup) — just the "why can't
+  // I change this?" notice for a restricted assignment.
+  const [notice, setNotice] = useState<string | null>(null);
+  const { assignment, setStatus, pickUp } = useStaffAssignmentSaves(eventId, storedAssignment, currentStaffId);
   // Starts open rather than collapsed: this component remounts fresh each
   // time its modal opens (StaffAssignmentBoardClient only renders it while
   // openAssignmentId is set), so defaulting to true means the vendor items
@@ -107,23 +109,17 @@ export default function StaffAssignmentCard({
   const isRestricted = isRestrictedForStaff(assignment, currentStaffId);
 
   const handleStatusChange = (status: StaffAssignmentData["status"]) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await staffSetStatus(eventId, assignment.id, status);
-      if (result?.error) setError(result.error);
-    });
+    setNotice(null);
+    setStatus(status);
   };
 
   const handlePickup = () => {
-    setError(null);
-    startTransition(async () => {
-      const result = await staffPickupAssignment(eventId, assignment.id);
-      if (result?.error) setError(result.error);
-    });
+    setNotice(null);
+    pickUp();
   };
 
   const showRestrictedNotice = () =>
-    setError("This assignment isn't assigned to you, so you can't change it.");
+    setNotice("This assignment isn't assigned to you, so you can't change it.");
 
   return (
     <div className={detailStyles.cardBody}>
@@ -159,7 +155,7 @@ export default function StaffAssignmentCard({
             value={assignment.status}
             onChange={(value) => handleStatusChange(value as StaffAssignmentData["status"])}
             placeholder="Set status…"
-            disabled={isLocked || isPending || isRestricted}
+            disabled={isLocked || isRestricted}
           />
           {/* The dropdown above is already inert (disabled) when restricted —
               this transparent layer sits on top so the click that would
@@ -177,7 +173,7 @@ export default function StaffAssignmentCard({
 
       {!isLocked && canPickUp && (
         <div className={cardStyles.cardActions}>
-          <button type="button" className={styles.secondaryButton} disabled={isPending} onClick={handlePickup}>
+          <button type="button" className={styles.secondaryButton} onClick={handlePickup}>
             Pick Up
           </button>
         </div>
@@ -215,7 +211,7 @@ export default function StaffAssignmentCard({
         </div>
       </div>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {notice && <p className={styles.error}>{notice}</p>}
 
       {(assignment.dependsOn.length > 0 || assignment.blocks.length > 0) && (
         <div className={detailStyles.depsBlock}>
@@ -345,7 +341,7 @@ export default function StaffAssignmentCard({
 // one toggle for the whole Subtasks section.
 function StaffSubtaskAccordion({
   eventId,
-  assignment,
+  assignment: storedAssignment,
   currentStaffId,
   isLocked,
 }: {
@@ -355,18 +351,14 @@ function StaffSubtaskAccordion({
   isLocked: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [isToggling, startToggle] = useTransition();
-  const [toggleError, setToggleError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { assignment, setStatus } = useStaffAssignmentSaves(eventId, storedAssignment, currentStaffId);
   const isBlocked = assignment.dependsOn.some((dep) => dep.status !== "done");
   const isRestricted = isRestrictedForStaff(assignment, currentStaffId);
 
   const handleToggleComplete = () => {
-    const nextStatus = assignment.status === "done" ? "in_progress" : "done";
-    setToggleError(null);
-    startToggle(async () => {
-      const result = await staffSetStatus(eventId, assignment.id, nextStatus);
-      if (result?.error) setToggleError(result.error);
-    });
+    setNotice(null);
+    setStatus(assignment.status === "done" ? "in_progress" : "done");
   };
 
   if (expanded) {
@@ -377,7 +369,7 @@ function StaffSubtaskAccordion({
         </button>
         <StaffAssignmentCard
           eventId={eventId}
-          assignment={assignment}
+          assignment={storedAssignment}
           currentStaffId={currentStaffId}
           isLocked={isLocked}
         />
@@ -393,7 +385,7 @@ function StaffSubtaskAccordion({
             <input
               type="checkbox"
               checked={assignment.status === "done"}
-              disabled={isLocked || isToggling || isRestricted}
+              disabled={isLocked || isRestricted}
               onChange={handleToggleComplete}
               aria-label={
                 assignment.status === "done"
@@ -407,7 +399,7 @@ function StaffSubtaskAccordion({
               type="button"
               className={cardStyles.restrictedOverlay}
               onClick={() =>
-                setToggleError("This assignment isn't assigned to you, so you can't change it.")
+                setNotice("This assignment isn't assigned to you, so you can't change it.")
               }
               aria-label="This assignment isn't assigned to you"
             />
@@ -435,7 +427,7 @@ function StaffSubtaskAccordion({
           </span>
         </button>
       </div>
-      {toggleError && <p className={styles.error}>{toggleError}</p>}
+      {notice && <p className={styles.error}>{notice}</p>}
     </div>
   );
 }

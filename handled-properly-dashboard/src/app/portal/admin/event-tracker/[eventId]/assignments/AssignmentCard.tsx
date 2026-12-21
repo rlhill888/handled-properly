@@ -1,9 +1,11 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { updateAssignment, updateAssignmentStatus, deleteAssignment, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { updateAssignment, updateAssignmentStatus, deleteAssignment } from "./actions";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
+import { useSave } from "@/components/portal/save/useSave";
+import { useOptimisticValue } from "../useOptimisticValue";
 import NewAssignmentForm, { type StaffOption } from "./NewAssignmentForm";
 import CommentsSection from "@/components/portal/CommentsSection";
 import MultiSelectField from "@/components/portal/MultiSelectField";
@@ -67,6 +69,8 @@ export default function AssignmentCard({
   isLocked,
   allowSubtasks = true,
   isSubtask = false,
+  onDeleted,
+  onDeleteUndone,
 }: {
   eventId: string;
   assignment: AssignmentData;
@@ -81,8 +85,15 @@ export default function AssignmentCard({
   // Only Subtasks get the quick complete-checkbox in the header, in
   // addition to the same Status dropdown every card shows in its body.
   isSubtask?: boolean;
+  // Delete hides this card at once; these let the parent hide/restore its
+  // own wrapper (the board's modal, a subtask row) in step with it.
+  onDeleted?: () => void;
+  onDeleteUndone?: () => void;
 }) {
   const router = useRouter();
+  const save = useSave();
+  const [status, setShownStatus, clearShownStatus] = useOptimisticValue(assignment.status);
+  const [deleted, setDeleted] = useState(false);
   const [editing, setEditing] = useState(false);
   const [addingSubtask, setAddingSubtask] = useState(false);
   // Starts open rather than collapsed: this component remounts fresh each
@@ -91,29 +102,27 @@ export default function AssignmentCard({
   // list is already expanded the moment an admin clicks into an assignment.
   const [vendorNeedsExpanded, setVendorNeedsExpanded] = useState(true);
   const boundUpdate = updateAssignment.bind(null, eventId, assignment.id);
-  const [state, formAction, isPending] = useActionState<ActionState, FormData>(boundUpdate, null);
-  const wasPending = useRef(false);
 
-  useEffect(() => {
-    if (wasPending.current && !isPending && state === null) {
-      setEditing(false);
-      // revalidatePath alone doesn't reliably refresh this route's data on
-      // this Next.js version (see AGENTS.md) — without this, dependency
-      // changes (add/remove in the "Depends on" field) silently don't show
-      // up until a full page reload, even though the write succeeded.
-      router.refresh();
-    }
-    wasPending.current = isPending;
-  }, [isPending, state, router]);
-
-  const handleDelete = async () => {
+  const handleDelete = () => {
     if (!confirm(`Delete "${assignment.title}"?`)) return;
-    const result = await deleteAssignment(eventId, assignment.id);
-    if (result?.error) alert(result.error);
+    setDeleted(true);
+    onDeleted?.();
+    void save(
+      async () => {
+        const result = await deleteAssignment(eventId, assignment.id);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      {
+        key: `assignment-delete:${assignment.id}`,
+        label: `Deleting "${assignment.title}"`,
+        rollback: () => {
+          setDeleted(false);
+          onDeleteUndone?.();
+        },
+      }
+    );
   };
-
-  const [isTogglingComplete, startToggleComplete] = useTransition();
-  const [completeError, setCompleteError] = useState<string | null>(null);
 
   // Shared by the subtask header's quick checkbox and the Status dropdown
   // below — both just move the assignment to a new status via the same
@@ -122,11 +131,16 @@ export default function AssignmentCard({
   // dependencies — admins can already override that via the edit form's
   // Status field, so the dropdown stays just as permissive.
   const handleStatusChange = (nextStatus: AssignmentData["status"]) => {
-    setCompleteError(null);
-    startToggleComplete(async () => {
-      const result = await updateAssignmentStatus(eventId, assignment.id, nextStatus);
-      if (result?.error) setCompleteError(result.error);
-    });
+    if (nextStatus === status) return;
+    setShownStatus(nextStatus);
+    void save(
+      async () => {
+        const result = await updateAssignmentStatus(eventId, assignment.id, nextStatus);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      { key: `assignment-status:${assignment.id}`, label: "Assignment status", rollback: clearShownStatus }
+    );
   };
 
   // A plain checkbox toggle, distinct from the fuller Status dropdown —
@@ -134,7 +148,7 @@ export default function AssignmentCard({
   // completed item resets it to In Progress, not back to whatever blocked
   // state it might have had before).
   const handleToggleComplete = () => {
-    handleStatusChange(assignment.status === "done" ? "in_progress" : "done");
+    handleStatusChange(status === "done" ? "in_progress" : "done");
   };
 
   const doneCount = assignment.subtasks.filter((c) => c.status === "done").length;
@@ -335,6 +349,8 @@ export default function AssignmentCard({
     </div>
   );
 
+  if (deleted) return null;
+
   if (!editing) {
     return (
       <div className={cardStyles.card}>
@@ -343,18 +359,18 @@ export default function AssignmentCard({
             <label className={cardStyles.completeToggle}>
               <input
                 type="checkbox"
-                checked={assignment.status === "done"}
-                disabled={isLocked || isTogglingComplete}
+                checked={status === "done"}
+                disabled={isLocked}
                 onChange={handleToggleComplete}
                 aria-label={
-                  assignment.status === "done"
+                  status === "done"
                     ? `Mark "${assignment.title}" incomplete`
                     : `Mark "${assignment.title}" complete`
                 }
               />
               <span
                 className={`${cardStyles.cardTitle} ${
-                  assignment.status === "done" ? cardStyles.cardTitleDone : ""
+                  status === "done" ? cardStyles.cardTitleDone : ""
                 }`}
               >
                 {assignment.title}
@@ -363,14 +379,13 @@ export default function AssignmentCard({
           ) : (
             <span
               className={`${cardStyles.cardTitle} ${
-                assignment.status === "done" ? cardStyles.cardTitleDone : ""
+                status === "done" ? cardStyles.cardTitleDone : ""
               }`}
             >
               {assignment.title}
             </span>
           )}
         </div>
-        {completeError && <p className={styles.error}>{completeError}</p>}
         {assignment.description && <p className={cardStyles.cardDescription}>{assignment.description}</p>}
 
         <span className={cardStyles.cardMeta}>
@@ -389,10 +404,10 @@ export default function AssignmentCard({
                 label: opt.label,
                 dotColor: STATUS_DOT_COLORS[opt.value],
               }))}
-              value={assignment.status}
+              value={status}
               onChange={(value) => handleStatusChange(value as AssignmentData["status"])}
               placeholder="Set status…"
-              disabled={isLocked || isTogglingComplete}
+              disabled={isLocked}
             />
           </div>
         </div>
@@ -465,8 +480,16 @@ export default function AssignmentCard({
 
   return (
     <div className={cardStyles.card}>
-      <form action={formAction} className={styles.form}>
-        {state?.error && <p className={styles.error}>{state.error}</p>}
+      <AutosaveForm
+        action={boundUpdate}
+        saveKey={`assignment:${assignment.id}`}
+        label="Assignment details"
+        className={styles.form}
+        // revalidatePath alone doesn't reliably refresh this route's data on
+        // this Next.js version (see AGENTS.md) — without this, dependency
+        // changes wouldn't show until a full reload.
+        onSaved={() => router.refresh()}
+      >
 
         <div className={styles.field}>
           <label className={styles.label}>Title</label>
@@ -494,7 +517,7 @@ export default function AssignmentCard({
           </div>
           <div className={styles.field}>
             <label className={styles.label}>Status</label>
-            <select name="status" defaultValue={assignment.status} className={styles.select}>
+            <select name="status" defaultValue={status} className={styles.select}>
               <option value="not_started">Not Started</option>
               <option value="in_progress">In Progress</option>
               <option value="blocked">Blocked</option>
@@ -577,12 +600,13 @@ export default function AssignmentCard({
         )}
 
         <div className={styles.actions}>
-          <SubmitButton pendingLabel="Saving…">Save</SubmitButton>
+          {/* Changes save as you make them — this only closes the editor
+              (AutosaveForm flushes anything still pending on unmount). */}
           <button type="button" className={styles.secondaryButton} onClick={() => setEditing(false)}>
-            Cancel
+            Done
           </button>
         </div>
-      </form>
+      </AutosaveForm>
       {dependenciesDisplay}
       {vendorNeedsSection}
       {subtasksSection}
@@ -609,18 +633,26 @@ function SubtaskAccordion({
   eventTasks: { id: string; title: string }[];
   isLocked: boolean;
 }) {
+  const router = useRouter();
+  const save = useSave();
   const [expanded, setExpanded] = useState(false);
-  const [isToggling, startToggle] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const [hidden, setHidden] = useState(false);
+  const [status, setShownStatus, clearShownStatus] = useOptimisticValue(assignment.status);
 
   const handleToggleComplete = () => {
-    const nextStatus = assignment.status === "done" ? "in_progress" : "done";
-    setError(null);
-    startToggle(async () => {
-      const result = await updateAssignmentStatus(eventId, assignment.id, nextStatus);
-      if (result?.error) setError(result.error);
-    });
+    const nextStatus = status === "done" ? "in_progress" : "done";
+    setShownStatus(nextStatus);
+    void save(
+      async () => {
+        const result = await updateAssignmentStatus(eventId, assignment.id, nextStatus);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      { key: `assignment-status:${assignment.id}`, label: "Subtask status", rollback: clearShownStatus }
+    );
   };
+
+  if (hidden) return null;
 
   if (expanded) {
     return (
@@ -637,6 +669,8 @@ function SubtaskAccordion({
           isLocked={isLocked}
           allowSubtasks={false}
           isSubtask
+          onDeleted={() => setHidden(true)}
+          onDeleteUndone={() => setHidden(false)}
         />
       </div>
     );
@@ -647,11 +681,11 @@ function SubtaskAccordion({
       <label className={cardStyles.completeToggle}>
         <input
           type="checkbox"
-          checked={assignment.status === "done"}
-          disabled={isLocked || isToggling}
+          checked={status === "done"}
+          disabled={isLocked}
           onChange={handleToggleComplete}
           aria-label={
-            assignment.status === "done"
+            status === "done"
               ? `Mark "${assignment.title}" incomplete`
               : `Mark "${assignment.title}" complete`
           }
@@ -664,7 +698,7 @@ function SubtaskAccordion({
       >
         <span
           className={`${cardStyles.cardTitle} ${
-            assignment.status === "done" ? cardStyles.cardTitleDone : ""
+            status === "done" ? cardStyles.cardTitleDone : ""
           }`}
         >
           {assignment.title}
@@ -673,7 +707,6 @@ function SubtaskAccordion({
           ▸
         </span>
       </button>
-      {error && <p className={styles.error}>{error}</p>}
     </div>
   );
 }

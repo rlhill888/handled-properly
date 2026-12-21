@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAutosaveNotify } from "@/components/portal/save/AutosaveForm";
 import {
   createEmptyBlock,
   siteImagePublicUrl,
@@ -484,6 +485,19 @@ export default function BlockEditor({
   fieldName?: string;
 }) {
   const [blocks, setBlocks] = useState<Block[]>(initialBlocks);
+
+  // The blocks only reach the form through the hidden input below, which
+  // fires no DOM events — tell a surrounding AutosaveForm they changed.
+  // "typing" so a burst of edits (typing in a block) saves once.
+  const notifyAutosave = useAutosaveNotify();
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    notifyAutosave("typing");
+  }, [blocks, notifyAutosave]);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);

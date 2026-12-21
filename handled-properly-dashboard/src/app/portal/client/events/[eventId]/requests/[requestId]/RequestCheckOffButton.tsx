@@ -3,27 +3,39 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { checkOffRequest } from "../../actions";
+import { errorMessageFrom, useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
+import detailStyles from "./RequestDetail.module.css";
 
+// Shows as checked the moment it's clicked, while the save runs. A failure
+// opens the shared save-error popup; Dismiss brings the button back.
 export default function RequestCheckOffButton({ requestId }: { requestId: string }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const save = useSave();
+  const [, startTransition] = useTransition();
+  const [checked, setChecked] = useState(false);
 
   const handleClick = () => {
-    setError(null);
-    startTransition(async () => {
-      const result = await checkOffRequest(requestId);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+    setChecked(true);
+    void save(
+      async () => {
+        const result = await checkOffRequest(requestId);
+        // The page swaps this button for the stored "Checked …" line.
+        if (errorMessageFrom(result) === null) startTransition(() => router.refresh());
+        return result;
+      },
+      { key: `request-check-off:${requestId}`, label: "Marking this request as done", rollback: () => setChecked(false) }
+    );
   };
+
+  if (checked) {
+    return <p className={detailStyles.sectionText}>Checked just now — waiting on admin confirmation.</p>;
+  }
 
   return (
     <div className={styles.actions}>
-      {error && <p className={styles.error}>{error}</p>}
-      <button type="button" className={styles.primaryButton} disabled={isPending} onClick={handleClick}>
-        {isPending ? "Marking…" : "Mark as done"}
+      <button type="button" className={styles.primaryButton} onClick={handleClick}>
+        Mark as done
       </button>
     </div>
   );

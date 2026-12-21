@@ -1,19 +1,26 @@
 "use client";
 
-import { useActionState } from "react";
-import { updateValue, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { updateValue } from "./actions";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 import type { AboutValue } from "@/lib/data/site-content";
 
 export default function EditValueForm({ item }: { item: AboutValue }) {
-  const boundUpdate = updateValue.bind(null, item.id);
-  const [state, formAction] = useActionState<ActionState, FormData>(boundUpdate, null);
-
   return (
-    <form action={formAction} className={styles.form}>
-      {state?.error && <p className={styles.error}>{state.error}</p>}
+    <AutosaveForm
+      action={updateValue.bind(null, item.id)}
+      saveKey={`about-value:${item.id}`}
+      label={`Value "${item.title}"`}
+      className={styles.form}
+    >
+      <EditValueFormFields item={item} />
+    </AutosaveForm>
+  );
+}
 
+function EditValueFormFields({ item }: { item: AboutValue }) {
+  return (
+    <>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="value-title-edit">
           Title
@@ -40,9 +47,6 @@ export default function EditValueForm({ item }: { item: AboutValue }) {
         />
       </div>
 
-      <div className={styles.actions}>
-        <SubmitButton pendingLabel="Saving…">Save Changes</SubmitButton>
-      </div>
-    </form>
+    </>
   );
 }

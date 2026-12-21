@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { markRequestFulfilled, markRequestNotFulfilled } from "./actions";
+import { useSave } from "@/components/portal/save/useSave";
 import { addRequestComment } from "@/lib/actions/request-comments";
 import CommentsSection from "@/components/portal/CommentsSection";
 import CommentIcon from "@/components/portal/CommentIcon";
@@ -68,26 +69,39 @@ export default function RequestsPanelClient({
   requests: RequestRowData[];
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const save = useSave();
   const [openCommentsId, setOpenCommentsId] = useState<string | null>(null);
+  // Fulfilled/not-fulfilled flips shown before the save lands. Each one
+  // remembers the stored fulfilledAt it was made against and goes inert
+  // once the refreshed row differs; Dismiss deletes it.
+  const [overrides, setOverrides] = useState<Record<string, { from: string | null; to: boolean }>>({});
 
-  const handleMarkFulfilled = (requestId: string) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await markRequestFulfilled(requestId, eventId);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+  const isFulfilled = (request: RequestRowData) => {
+    const override = overrides[request.id];
+    return override && override.from === request.fulfilledAt ? override.to : Boolean(request.fulfilledAt);
   };
 
-  const handleMarkNotFulfilled = (requestId: string) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await markRequestNotFulfilled(requestId, eventId);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+  const setFulfilled = (request: RequestRowData, fulfilled: boolean) => {
+    setOverrides((current) => ({ ...current, [request.id]: { from: request.fulfilledAt, to: fulfilled } }));
+    void save(
+      async () => {
+        const result = fulfilled
+          ? await markRequestFulfilled(request.id, eventId)
+          : await markRequestNotFulfilled(request.id, eventId);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      {
+        key: `request-fulfilled:${request.id}`,
+        label: fulfilled ? `Marking "${request.title}" fulfilled` : `Marking "${request.title}" not fulfilled`,
+        rollback: () =>
+          setOverrides((current) => {
+            const next = { ...current };
+            delete next[request.id];
+            return next;
+          }),
+      }
+    );
   };
 
   const openCommentsRequest = requests.find((r) => r.id === openCommentsId) ?? null;
@@ -98,7 +112,6 @@ export default function RequestsPanelClient({
 
   return (
     <div className={styles.form}>
-      {error && <p className={styles.error}>{error}</p>}
       <table className={`${styles.table} ${styles.cardRows}`}>
         <thead>
           <tr>
@@ -122,17 +135,16 @@ export default function RequestsPanelClient({
                 <SubmissionCell request={request} />
               </td>
               <td data-label="Status">
-                <span className={request.fulfilledAt ? styles.badge : styles.badgeMuted}>
-                  {request.fulfilledAt ? "Fulfilled" : "Outstanding"}
+                <span className={isFulfilled(request) ? styles.badge : styles.badgeMuted}>
+                  {isFulfilled(request) ? "Fulfilled" : "Outstanding"}
                 </span>
               </td>
               <td className={`${styles.cardActionCell} ${rowStyles.actionsCell}`}>
-                {request.fulfilledAt ? (
+                {isFulfilled(request) ? (
                   <button
                     type="button"
                     className={styles.secondaryButton}
-                    disabled={isPending}
-                    onClick={() => handleMarkNotFulfilled(request.id)}
+                    onClick={() => setFulfilled(request, false)}
                   >
                     Mark Not Fulfilled
                   </button>
@@ -141,8 +153,7 @@ export default function RequestsPanelClient({
                     <button
                       type="button"
                       className={styles.secondaryButton}
-                      disabled={isPending}
-                      onClick={() => handleMarkFulfilled(request.id)}
+                      onClick={() => setFulfilled(request, true)}
                     >
                       Mark Fulfilled
                     </button>

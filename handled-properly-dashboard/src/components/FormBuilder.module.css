@@ -25,6 +25,11 @@
   color: #c0392b;
 }
 
+.saveStatus {
+  font-size: 13px;
+  color: var(--muted);
+}
+
 .saveButton {
   display: inline-flex;
   align-items: center;

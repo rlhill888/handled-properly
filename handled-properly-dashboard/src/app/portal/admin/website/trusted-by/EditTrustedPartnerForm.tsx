@@ -1,19 +1,26 @@
 "use client";
 
-import { useActionState } from "react";
-import { updateTrustedPartner, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { updateTrustedPartner } from "./actions";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 import type { TrustedPartner } from "@/lib/data/site-content";
 
 export default function EditTrustedPartnerForm({ partner }: { partner: TrustedPartner }) {
-  const boundUpdate = updateTrustedPartner.bind(null, partner.id);
-  const [state, formAction] = useActionState<ActionState, FormData>(boundUpdate, null);
-
   return (
-    <form action={formAction} className={styles.form}>
-      {state?.error && <p className={styles.error}>{state.error}</p>}
+    <AutosaveForm
+      action={updateTrustedPartner.bind(null, partner.id)}
+      saveKey={`trusted-partner:${partner.id}`}
+      label={`Trusted partner "${partner.name}"`}
+      className={styles.form}
+    >
+      <EditTrustedPartnerFormFields partner={partner} />
+    </AutosaveForm>
+  );
+}
 
+function EditTrustedPartnerFormFields({ partner }: { partner: TrustedPartner }) {
+  return (
+    <>
       <div className={styles.field}>
         <label className={styles.label} htmlFor="partner-name-edit">
           Name
@@ -46,9 +53,6 @@ export default function EditTrustedPartnerForm({ partner }: { partner: TrustedPa
         </label>
       )}
 
-      <div className={styles.actions}>
-        <SubmitButton pendingLabel="Saving…">Save Changes</SubmitButton>
-      </div>
-    </form>
+    </>
   );
 }

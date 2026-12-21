@@ -1,15 +1,27 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { updateSocialLink, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { useEffect, useState } from "react";
+import { updateSocialLink } from "./actions";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 import type { SocialLink } from "@/lib/data/site-content";
 
 export default function EditSocialLinkForm({ link }: { link: SocialLink }) {
-  const boundUpdate = updateSocialLink.bind(null, link.id);
-  const [state, formAction] = useActionState<ActionState, FormData>(boundUpdate, null);
+  return (
+    <AutosaveForm
+      action={updateSocialLink.bind(null, link.id)}
+      saveKey={`social-link:${link.id}`}
+      label="Social link"
+      className={styles.form}
+    >
+      <EditSocialLinkFormFields link={link} />
+    </AutosaveForm>
+  );
+}
 
+// Inside the form so a dismissed save error (which remounts the form)
+// also resets this local state.
+function EditSocialLinkFormFields({ link }: { link: SocialLink }) {
   // Instant local preview of the picked icon file -- see the equivalent
   // comment in AboutForm.tsx for why an object URL rather than waiting on
   // the upload/save round-trip.
@@ -29,9 +41,7 @@ export default function EditSocialLinkForm({ link }: { link: SocialLink }) {
   const displayUrl = previewUrl ?? link.iconUrl;
 
   return (
-    <form action={formAction} className={styles.form}>
-      {state?.error && <p className={styles.error}>{state.error}</p>}
-
+    <>
       {displayUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={displayUrl} alt="" style={{ height: 40, width: 40, objectFit: "contain" }} />
@@ -65,9 +75,6 @@ export default function EditSocialLinkForm({ link }: { link: SocialLink }) {
         />
       </div>
 
-      <div className={styles.actions}>
-        <SubmitButton pendingLabel="Saving…">Save Changes</SubmitButton>
-      </div>
-    </form>
+    </>
   );
 }

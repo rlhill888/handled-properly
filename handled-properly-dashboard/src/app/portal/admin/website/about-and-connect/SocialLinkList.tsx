@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useOptimisticList } from "../useOptimisticList";
 import { deleteSocialLink, moveSocialLink } from "./actions";
 import Modal from "@/components/portal/Modal";
 import EditSocialLinkForm from "./EditSocialLinkForm";
@@ -8,30 +9,35 @@ import styles from "@/styles/admin-shared.module.css";
 import type { SocialLink } from "@/lib/data/site-content";
 
 export default function SocialLinkList({ links }: { links: SocialLink[] }) {
-  const [editing, setEditing] = useState<SocialLink | null>(null);
-  const [, startTransition] = useTransition();
+  const { shown, remove, move } = useOptimisticList(links);
+  // Look the open item up in fresh props (not a snapshot from when the modal
+  // opened) so the editor shows saved changes, e.g. a newly uploaded image.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = links.find((x) => x.id === editingId) ?? null;
 
   const handleDelete = (link: SocialLink) => {
     if (!confirm("Remove this social link?")) return;
-    startTransition(() => {
-      deleteSocialLink(link.id);
+    remove(link.id, () => deleteSocialLink(link.id), {
+      key: `social-link-delete:${link.id}`,
+      label: "Removing a social link",
     });
   };
 
   const handleMove = (link: SocialLink, direction: "up" | "down") => {
-    startTransition(() => {
-      moveSocialLink(link.id, direction);
+    move(link.id, direction, () => moveSocialLink(link.id, direction), {
+      key: `social-link-move:${link.id}`,
+      label: "Reordering",
     });
   };
 
-  if (links.length === 0) {
+  if (shown.length === 0) {
     return <p className={styles.emptyState}>No social links yet.</p>;
   }
 
   return (
     <>
       <div className={styles.itemGrid}>
-        {links.map((link, index) => (
+        {shown.map((link, index) => (
           <div key={link.id} className={styles.itemCard}>
             <div className={styles.itemCardHeader}>
               <span className={`${styles.itemCardMedia} ${styles.itemCardMediaContain}`}>
@@ -57,7 +63,7 @@ export default function SocialLinkList({ links }: { links: SocialLink[] }) {
                   type="button"
                   className={styles.iconButton}
                   onClick={() => handleMove(link, "down")}
-                  disabled={index === links.length - 1}
+                  disabled={index === shown.length - 1}
                   aria-label="Move down"
                 >
                   ↓
@@ -66,7 +72,7 @@ export default function SocialLinkList({ links }: { links: SocialLink[] }) {
               <button
                 type="button"
                 className={styles.secondaryButton}
-                onClick={() => setEditing(link)}
+                onClick={() => setEditingId(link.id)}
               >
                 Edit
               </button>
@@ -82,7 +88,7 @@ export default function SocialLinkList({ links }: { links: SocialLink[] }) {
         ))}
       </div>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Edit Social Link">
+      <Modal open={editing !== null} onClose={() => setEditingId(null)} title="Edit Social Link">
         {editing && <EditSocialLinkForm link={editing} />}
       </Modal>
     </>

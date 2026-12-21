@@ -1,19 +1,55 @@
 "use client";
 
 import { useActionState } from "react";
+import Link from "next/link";
 import { createBlogPost, updateBlogPost, type ActionState } from "./actions";
 import SubmitButton from "@/components/portal/SubmitButton";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import BlockEditor from "../BlockEditor";
 import styles from "@/styles/admin-shared.module.css";
 import type { BlogPost } from "@/lib/data/site-content";
 
+// Editing an existing post autosaves; a new post is still created with one
+// "Create Post" click (autosaving would publish a half-written draft).
 export default function BlogPostForm({ post }: { post?: BlogPost }) {
-  const action = post ? updateBlogPost.bind(null, post.id) : createBlogPost;
-  const [state, formAction] = useActionState<ActionState, FormData>(action, null);
+  return post ? <EditPostForm post={post} /> : <NewPostForm />;
+}
+
+function EditPostForm({ post }: { post: BlogPost }) {
+  return (
+    <AutosaveForm
+      action={updateBlogPost.bind(null, post.id)}
+      saveKey={`blog-post:${post.id}`}
+      label={`Blog post "${post.title}"`}
+      className={styles.form}
+    >
+      <PostFields post={post} />
+      <div className={styles.actions}>
+        <Link href="/portal/admin/website/blog" className={styles.secondaryButton}>
+          Done
+        </Link>
+      </div>
+    </AutosaveForm>
+  );
+}
+
+function NewPostForm() {
+  const [state, formAction] = useActionState<ActionState, FormData>(createBlogPost, null);
 
   return (
     <form action={formAction} className={styles.form}>
       {state?.error && <p className={styles.error}>{state.error}</p>}
+      <PostFields />
+      <div className={styles.actions}>
+        <SubmitButton pendingLabel="Saving…">Create Post</SubmitButton>
+      </div>
+    </form>
+  );
+}
+
+function PostFields({ post }: { post?: BlogPost }) {
+  return (
+    <>
 
       <div className={styles.field}>
         <label className={styles.label} htmlFor="post-title">
@@ -100,10 +136,6 @@ export default function BlogPostForm({ post }: { post?: BlogPost }) {
         <input type="checkbox" name="is_featured" defaultChecked={post?.isFeatured} />
         Feature on the homepage
       </label>
-
-      <div className={styles.actions}>
-        <SubmitButton pendingLabel="Saving…">{post ? "Save Changes" : "Create Post"}</SubmitButton>
-      </div>
-    </form>
+    </>
   );
 }

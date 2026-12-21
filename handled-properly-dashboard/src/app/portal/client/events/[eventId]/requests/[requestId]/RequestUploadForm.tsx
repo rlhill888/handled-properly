@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
-import { uploadRequestFile, type ActionState } from "../../actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { useRef, useState } from "react";
+import { uploadRequestFile } from "../../actions";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 import detailStyles from "./RequestDetail.module.css";
 
@@ -25,18 +25,30 @@ function UploadCloudIcon() {
   );
 }
 
+// A one-time submission, so it keeps its explicit Upload button. Failures go
+// to the shared save-error popup (Retry re-sends the same file); the chosen
+// file stays selected either way.
 export default function RequestUploadForm({ requestId }: { requestId: string }) {
-  const [state, formAction] = useActionState<ActionState, FormData>(
-    uploadRequestFile.bind(null, requestId),
-    null
-  );
+  const save = useSave();
+  const [uploading, setUploading] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const [fileName, setFileName] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
 
   return (
-    <form action={formAction} className={styles.form}>
-      {state?.error && <p className={styles.error}>{state.error}</p>}
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        const formData = new FormData(e.currentTarget);
+        setUploading(true);
+        void save(() => uploadRequestFile(requestId, null, formData), {
+          key: `request-upload:${requestId}`,
+          label: fileName ? `Uploading "${fileName}"` : "File upload",
+          hint: "Your file is still selected.",
+        }).finally(() => setUploading(false));
+      }}
+      className={styles.form}
+    >
 
       <div
         className={isDragOver ? detailStyles.dropzoneActive : detailStyles.dropzone}
@@ -76,9 +88,9 @@ export default function RequestUploadForm({ requestId }: { requestId: string }) 
 
       <div className={detailStyles.uploadFooter}>
         <span className={detailStyles.fileNamePreview}>{fileName ?? "No file selected"}</span>
-        <SubmitButton pendingLabel="Uploading…" disabled={!fileName}>
-          Upload file
-        </SubmitButton>
+        <button type="submit" className={styles.primaryButton} disabled={!fileName || uploading}>
+          {uploading ? "Uploading…" : "Upload file"}
+        </button>
       </div>
     </form>
   );

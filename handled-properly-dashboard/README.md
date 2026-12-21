@@ -14,7 +14,7 @@ The Next.js app behind Handled Properly: the public marketing site plus the role
 ```bash
 npm install
 npx supabase start                # local Postgres/Auth/Storage; API on http://127.0.0.1:54331
-cp .env.local.example .env.local  # fill keys from `npx supabase status`
+cp .env.local.example .env.local  # fill PUBLISHABLE_KEY / SECRET_KEY from `npx supabase status`
 node scripts/seed-local-admin.mjs <email> <password>
 npm run dev
 ```
@@ -30,8 +30,8 @@ See [`.env.local.example`](./.env.local.example) for the full annotated list:
 | Variable | Purpose |
 | --- | --- |
 | `NEXT_PUBLIC_SITE_URL` | App's public URL; used in invite links (must be in Supabase's redirect allow-list) |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase project |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only; bypasses RLS for invites, public forms, and site content |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase project URL and publishable key (`sb_publishable_...`) |
+| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`). Server-only; bypasses RLS for invites, public forms, and site content |
 | `AWS_REGION`, `AWS_PROFILE`, `SES_FROM_EMAIL` | AWS SES for all outbound email |
 | `ANTHROPIC_API_KEY` | AI features (application summaries, form design, email button mapping) |
 
@@ -48,6 +48,11 @@ See [`.env.local.example`](./.env.local.example) for the full annotated list:
 
 ## Database
 
-Schema, RLS policies, RPCs, and storage buckets are all in `supabase/migrations/`. After adding a migration, regenerate `src/lib/supabase/database.types.ts`.
+Schema, RLS policies, RPCs, and storage buckets are all in `supabase/migrations/`. After adding a migration, regenerate `src/lib/supabase/database.types.ts`:
 
-This is Next.js 16. Middleware lives in `src/proxy.ts`, and some APIs differ from older versions; see [`AGENTS.md`](./AGENTS.md).
+```bash
+npx supabase gen types typescript > src/lib/supabase/database.types.ts           # from the local stack (the CLI v3 default)
+npx supabase gen types typescript --remote > src/lib/supabase/database.types.ts  # from the hosted project (needs `supabase login`)
+```
+
+This is Next.js 16. Middleware is called Proxy and lives in `src/proxy.ts` (session refresh in `src/lib/supabase/proxy.ts`), and some APIs differ from older versions; see [`AGENTS.md`](./AGENTS.md).

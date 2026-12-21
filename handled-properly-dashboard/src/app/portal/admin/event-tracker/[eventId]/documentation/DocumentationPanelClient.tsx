@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { deleteDocumentation } from "./actions";
+import { useSave } from "@/components/portal/save/useSave";
 import TrashIcon from "@/components/portal/TrashIcon";
 import DownloadIcon from "@/components/portal/DownloadIcon";
 import styles from "@/styles/admin-shared.module.css";
@@ -22,29 +23,40 @@ export default function DocumentationPanelClient({
   docs: DocumentationRowData[];
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const save = useSave();
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  // Deleted rows disappear at once; Dismiss on a failed delete brings the
+  // row back. Ids left here after a successful delete are harmless — the
+  // refreshed list no longer has them.
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
 
   const handleDelete = (documentationId: string, title: string) => {
     if (!confirm(`Delete "${title}"?`)) return;
-    setError(null);
-    startTransition(async () => {
-      const result = await deleteDocumentation(documentationId, eventId);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+    setHiddenIds((current) => [...current, documentationId]);
+    void save(
+      async () => {
+        const result = await deleteDocumentation(documentationId, eventId);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      {
+        key: `documentation-delete:${documentationId}`,
+        label: `Deleting "${title}"`,
+        rollback: () => setHiddenIds((current) => current.filter((id) => id !== documentationId)),
+      }
+    );
   };
 
-  if (docs.length === 0) {
+  const shownDocs = docs.filter((doc) => !hiddenIds.includes(doc.id));
+
+  if (shownDocs.length === 0) {
     return <p className={styles.emptyState}>No documentation yet.</p>;
   }
 
   return (
     <div className={styles.form}>
-      {error && <p className={styles.error}>{error}</p>}
       <div className={styles.accordionList}>
-        {docs.map((doc) => {
+        {shownDocs.map((doc) => {
           const expanded = expandedId === doc.id;
           return (
             <div key={doc.id} className={styles.accordionItem}>
@@ -83,7 +95,6 @@ export default function DocumentationPanelClient({
                         type="button"
                         className={styles.iconButtonDanger}
                         aria-label={`Delete ${doc.title}`}
-                        disabled={isPending}
                         onClick={() => handleDelete(doc.id, doc.title)}
                       >
                         <TrashIcon />

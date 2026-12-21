@@ -1,14 +1,14 @@
 // One-off local dev helper: creates a Supabase Auth user and the matching
 // `admins` row so /portal/signin has something to authenticate against on
 // a fresh local stack. Only ever targets 127.0.0.1 — refuses to run
-// against anything else, since it uses the service-role key.
+// against anything else, since it uses the secret key.
 import { createClient } from "@supabase/supabase-js";
 import { config } from "dotenv";
 
 config({ path: ".env.local" });
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
 
 if (!url || !url.includes("127.0.0.1")) {
   console.error(`Refusing to run: NEXT_PUBLIC_SUPABASE_URL is not local (${url}).`);
@@ -23,7 +23,7 @@ if (!email || !password) {
   process.exit(1);
 }
 
-const supabase = createClient(url, serviceRoleKey, {
+const supabase = createClient(url, secretKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

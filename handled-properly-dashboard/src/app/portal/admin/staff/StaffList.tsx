@@ -1,35 +1,22 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateStaffNotes } from "./actions";
 import type { StaffMemberData } from "./data";
 import Modal from "@/components/portal/Modal";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 
 export default function StaffList({ staff }: { staff: StaffMemberData[] }) {
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
   const [editingId, setEditingId] = useState<string | null>(null);
-  const [notesDraft, setNotesDraft] = useState("");
 
   const editingMember = staff.find((m) => m.id === editingId) ?? null;
 
   const openEdit = (member: StaffMemberData) => {
     setEditingId(member.id);
-    setNotesDraft(member.notes ?? "");
-  };
-
-  const handleSaveNotes = () => {
-    if (!editingId) return;
-    setError(null);
-    startTransition(async () => {
-      const result = await updateStaffNotes(editingId, notesDraft);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
   };
 
   const q = query.trim().toLowerCase();
@@ -85,7 +72,6 @@ export default function StaffList({ staff }: { staff: StaffMemberData[] }) {
 
   return (
     <div className={styles.form}>
-      {error && <p className={styles.error}>{error}</p>}
 
       <div className={styles.field}>
         <label className={styles.label} htmlFor="staff-search">
@@ -119,31 +105,27 @@ export default function StaffList({ staff }: { staff: StaffMemberData[] }) {
         title={editingMember ? `Notes — ${editingMember.name}` : "Notes"}
       >
         {editingMember && (
-          <div className={styles.form}>
+          // Autosaves as you type; closing the modal flushes a pending save.
+          <AutosaveForm
+            action={(_prev, formData) => updateStaffNotes(editingMember.id, String(formData.get("notes") ?? ""))}
+            saveKey={`staff-notes:${editingMember.id}`}
+            label={`Notes for ${editingMember.name}`}
+            className={styles.form}
+            onSaved={() => router.refresh()}
+          >
             <div className={styles.field}>
               <label className={styles.label} htmlFor="staff-notes">
                 Notes
               </label>
               <textarea
                 id="staff-notes"
+                name="notes"
                 className={styles.textarea}
                 rows={4}
-                value={notesDraft}
-                onChange={(e) => setNotesDraft(e.target.value)}
+                defaultValue={editingMember.notes ?? ""}
               />
             </div>
-
-            <div className={styles.actions}>
-              <button
-                type="button"
-                className={styles.secondaryButton}
-                disabled={isPending}
-                onClick={handleSaveNotes}
-              >
-                Save Notes
-              </button>
-            </div>
-          </div>
+          </AutosaveForm>
         )}
       </Modal>
     </div>

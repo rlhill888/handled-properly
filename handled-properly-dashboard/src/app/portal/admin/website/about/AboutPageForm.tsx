@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { updateAboutPage, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { useEffect, useState } from "react";
+import { updateAboutPage } from "./actions";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 import type { AboutPage } from "@/lib/data/site-content";
 
@@ -90,11 +90,8 @@ function FormSection({ label, children }: { label: string; children: React.React
 }
 
 export default function AboutPageForm({ about }: { about: AboutPage }) {
-  const [state, formAction] = useActionState<ActionState, FormData>(updateAboutPage, null);
-
   return (
-    <form action={formAction} className={styles.form}>
-      {state?.error && <p className={styles.error}>{state.error}</p>}
+    <AutosaveForm action={updateAboutPage} saveKey="about-page" label="About page" className={styles.form}>
 
       <FormSection label="Hero / Introduction">
         <div className={styles.field}>
@@ -297,9 +294,6 @@ export default function AboutPageForm({ about }: { about: AboutPage }) {
         </div>
       </FormSection>
 
-      <div className={styles.actions}>
-        <SubmitButton pendingLabel="Saving…">Save Changes</SubmitButton>
-      </div>
-    </form>
+    </AutosaveForm>
   );
 }

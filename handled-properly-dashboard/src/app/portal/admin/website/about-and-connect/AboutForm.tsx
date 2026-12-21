@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
-import { updateAboutPageContent, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { useEffect, useState } from "react";
+import { updateAboutPageContent } from "./actions";
+import AutosaveForm, { useAutosaveNotify } from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 import type { AboutPageContent } from "@/lib/data/site-content";
 
@@ -12,8 +12,22 @@ import type { AboutPageContent } from "@/lib/data/site-content";
 const HEX_COLOR_RE = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 
 export default function AboutForm({ about }: { about: AboutPageContent }) {
-  const [state, formAction] = useActionState<ActionState, FormData>(updateAboutPageContent, null);
+  return (
+    <AutosaveForm
+      action={updateAboutPageContent}
+      saveKey={"about-and-connect"}
+      label={"About & Connect page"}
+      className={styles.form}
+    >
+      <AboutFormFields about={about} />
+    </AutosaveForm>
+  );
+}
 
+// Inside the form so a dismissed save error (which remounts the form)
+// also resets this local state.
+function AboutFormFields({ about }: { about: AboutPageContent }) {
+  const notifyAutosave = useAutosaveNotify();
   // Instant local preview of the picked file -- object URLs point straight
   // at the in-browser file, so this shows up the moment a file is chosen,
   // not just after the upload/save round-trip finishes and the page
@@ -45,9 +59,7 @@ export default function AboutForm({ about }: { about: AboutPageContent }) {
   const swatchColor = HEX_COLOR_RE.test(backgroundColor) ? backgroundColor : "#ffffff";
 
   return (
-    <form action={formAction} className={styles.form}>
-      {state?.error && <p className={styles.error}>{state.error}</p>}
-
+    <>
       {displayUrl && (
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -135,6 +147,10 @@ export default function AboutForm({ about }: { about: AboutPageContent }) {
               value={backgroundColor}
               onChange={(e) => setBackgroundColor(e.target.value)}
               placeholder="#0a0a0a"
+              // Invalid hex just skips autosave (and says why) rather than
+              // raising the save-error popup mid-typing.
+              pattern="#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})"
+              title="A hex color like #0a0a0a"
               className={styles.input}
               style={{ flex: 1 }}
             />
@@ -151,7 +167,11 @@ export default function AboutForm({ about }: { about: AboutPageContent }) {
                 type="button"
                 className={styles.secondaryButton}
                 style={{ flex: "0 0 auto" }}
-                onClick={() => setBackgroundColor("")}
+                onClick={() => {
+                  // Set from code, so no input event fires — tell the form.
+                  setBackgroundColor("");
+                  notifyAutosave("now");
+                }}
               >
                 Use default
               </button>
@@ -199,9 +219,6 @@ export default function AboutForm({ about }: { about: AboutPageContent }) {
         </div>
       </div>
 
-      <div className={styles.actions}>
-        <SubmitButton pendingLabel="Saving…">Save Changes</SubmitButton>
-      </div>
-    </form>
+    </>
   );
 }

@@ -30,14 +30,38 @@ export async function setEventVendors(
   const eligibility = await assertContactsCanBecomeVendors(supabase, contactIds);
   if (eligibility.error) return { error: eligibility.error };
 
-  const { error: deleteError } = await supabase.from("event_vendors").delete().eq("event_id", eventId);
-  if (deleteError) return { error: deleteError.message };
+  // Diff against what's stored rather than delete-all + re-insert:
+  // vendor_event_details cascades off event_vendors, so a full rewrite
+  // would wipe every vendor's arrival/setup details and access-expiry on
+  // each change — and this list autosaves on every pick.
+  const { data: existing, error: existingError } = await supabase
+    .from("event_vendors")
+    .select("contact_id")
+    .eq("event_id", eventId);
+  if (existingError) return { error: existingError.message };
 
-  if (contactIds.length > 0) {
+  const wanted = new Set(contactIds);
+  const current = new Set((existing ?? []).map((row) => row.contact_id as string));
+  const toRemove = [...current].filter((id) => !wanted.has(id));
+  const toAdd = [...wanted].filter((id) => !current.has(id));
+
+  if (toAdd.length > 0) {
     const { error: insertError } = await supabase
       .from("event_vendors")
-      .insert(contactIds.map((contactId) => ({ event_id: eventId, contact_id: contactId })));
+      .upsert(
+        toAdd.map((contactId) => ({ event_id: eventId, contact_id: contactId })),
+        { onConflict: "event_id,contact_id", ignoreDuplicates: true }
+      );
     if (insertError) return { error: insertError.message };
+  }
+
+  if (toRemove.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("event_vendors")
+      .delete()
+      .eq("event_id", eventId)
+      .in("contact_id", toRemove);
+    if (deleteError) return { error: deleteError.message };
   }
 
   revalidatePath(`/portal/admin/event-tracker/${eventId}`);

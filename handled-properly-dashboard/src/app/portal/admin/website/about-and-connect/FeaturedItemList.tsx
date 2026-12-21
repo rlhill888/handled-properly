@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useOptimisticList } from "../useOptimisticList";
 import { deleteFeaturedItem, moveFeaturedItem } from "./actions";
 import Modal from "@/components/portal/Modal";
 import EditFeaturedItemForm from "./EditFeaturedItemForm";
@@ -8,30 +9,35 @@ import styles from "@/styles/admin-shared.module.css";
 import type { FeaturedItem } from "@/lib/data/site-content";
 
 export default function FeaturedItemList({ items }: { items: FeaturedItem[] }) {
-  const [editing, setEditing] = useState<FeaturedItem | null>(null);
-  const [, startTransition] = useTransition();
+  const { shown, remove, move } = useOptimisticList(items);
+  // Look the open item up in fresh props (not a snapshot from when the modal
+  // opened) so the editor shows saved changes, e.g. a newly uploaded image.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = items.find((x) => x.id === editingId) ?? null;
 
   const handleDelete = (item: FeaturedItem) => {
     if (!confirm(`Remove "${item.title}"?`)) return;
-    startTransition(() => {
-      deleteFeaturedItem(item.id);
+    remove(item.id, () => deleteFeaturedItem(item.id), {
+      key: `featured-item-delete:${item.id}`,
+      label: `Removing "${item.title}"`,
     });
   };
 
   const handleMove = (item: FeaturedItem, direction: "up" | "down") => {
-    startTransition(() => {
-      moveFeaturedItem(item.id, direction);
+    move(item.id, direction, () => moveFeaturedItem(item.id, direction), {
+      key: `featured-item-move:${item.id}`,
+      label: "Reordering",
     });
   };
 
-  if (items.length === 0) {
+  if (shown.length === 0) {
     return <p className={styles.emptyState}>No featured items yet.</p>;
   }
 
   return (
     <>
       <div className={styles.itemGrid}>
-        {items.map((item, index) => (
+        {shown.map((item, index) => (
           <div key={item.id} className={styles.itemCard}>
             <div className={styles.itemCardHeader}>
               <span className={styles.itemCardMedia}>
@@ -62,7 +68,7 @@ export default function FeaturedItemList({ items }: { items: FeaturedItem[] }) {
                   type="button"
                   className={styles.iconButton}
                   onClick={() => handleMove(item, "down")}
-                  disabled={index === items.length - 1}
+                  disabled={index === shown.length - 1}
                   aria-label="Move down"
                 >
                   ↓
@@ -71,7 +77,7 @@ export default function FeaturedItemList({ items }: { items: FeaturedItem[] }) {
               <button
                 type="button"
                 className={styles.secondaryButton}
-                onClick={() => setEditing(item)}
+                onClick={() => setEditingId(item.id)}
               >
                 Edit
               </button>
@@ -87,7 +93,7 @@ export default function FeaturedItemList({ items }: { items: FeaturedItem[] }) {
         ))}
       </div>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Edit Featured Item">
+      <Modal open={editing !== null} onClose={() => setEditingId(null)} title="Edit Featured Item">
         {editing && <EditFeaturedItemForm item={editing} />}
       </Modal>
     </>

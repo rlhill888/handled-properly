@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
+import { useOptimisticList } from "../useOptimisticList";
 import { deleteTrustedPartner } from "./actions";
 import Modal from "@/components/portal/Modal";
 import EditTrustedPartnerForm from "./EditTrustedPartnerForm";
@@ -8,24 +9,28 @@ import styles from "@/styles/admin-shared.module.css";
 import type { TrustedPartner } from "@/lib/data/site-content";
 
 export default function TrustedPartnerList({ partners }: { partners: TrustedPartner[] }) {
-  const [editing, setEditing] = useState<TrustedPartner | null>(null);
-  const [, startTransition] = useTransition();
+  const { shown, remove } = useOptimisticList(partners);
+  // Look the open item up in fresh props (not a snapshot from when the modal
+  // opened) so the editor shows saved changes, e.g. a newly uploaded image.
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = partners.find((x) => x.id === editingId) ?? null;
 
   const handleDelete = (partner: TrustedPartner) => {
     if (!confirm(`Remove "${partner.name}" from the Trusted By list?`)) return;
-    startTransition(() => {
-      deleteTrustedPartner(partner.id);
+    remove(partner.id, () => deleteTrustedPartner(partner.id), {
+      key: `trusted-partner-delete:${partner.id}`,
+      label: `Removing "${partner.name}"`,
     });
   };
 
-  if (partners.length === 0) {
+  if (shown.length === 0) {
     return <p className={styles.emptyState}>No trusted partners yet.</p>;
   }
 
   return (
     <>
       <div className={styles.itemGrid}>
-        {partners.map((partner) => (
+        {shown.map((partner) => (
           <div key={partner.id} className={styles.itemCard}>
             <div className={styles.itemCardHeader}>
               <span className={`${styles.itemCardMedia} ${styles.itemCardMediaContain}`}>
@@ -44,7 +49,7 @@ export default function TrustedPartnerList({ partners }: { partners: TrustedPart
               <button
                 type="button"
                 className={styles.secondaryButton}
-                onClick={() => setEditing(partner)}
+                onClick={() => setEditingId(partner.id)}
               >
                 Edit
               </button>
@@ -60,7 +65,7 @@ export default function TrustedPartnerList({ partners }: { partners: TrustedPart
         ))}
       </div>
 
-      <Modal open={editing !== null} onClose={() => setEditing(null)} title="Edit Trusted Partner">
+      <Modal open={editing !== null} onClose={() => setEditingId(null)} title="Edit Trusted Partner">
         {editing && <EditTrustedPartnerForm partner={editing} />}
       </Modal>
     </>

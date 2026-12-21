@@ -10,7 +10,7 @@ by its original CSV header (e.g. "Instagram", "Birthday",
 "Bust-Waist-Hips Measurements") -- viewable in the admin UI via each
 contact's "Additional details" button.
 
-Inserts go directly via the Supabase REST API (service role key), the same
+Inserts go directly via the Supabase REST API (secret key), the same
 way scripts/seed-hosted-admin.mjs authenticates.
 
 The CSV is untrusted external data -- it is only ever sent as JSON body
@@ -221,16 +221,15 @@ def sanitize_rows(csv_path: Path) -> tuple[list[dict], dict[str, int]]:
 
 def rest_request(
     url: str,
-    service_role_key: str,
+    secret_key: str,
     path: str,
     body: list[dict] | None = None,
     prefer: str | None = None,
     method: str = "POST",
 ) -> list[dict] | None:
-    headers = {
-        "apikey": service_role_key,
-        "Authorization": f"Bearer {service_role_key}",
-    }
+    # Supabase secret keys (sb_secret_...) aren't JWTs: send them on the
+    # apikey header only, never as an Authorization Bearer token.
+    headers = {"apikey": secret_key}
     data = None
     if body is not None:
         data = json.dumps(body).encode("utf-8")
@@ -261,13 +260,13 @@ def rest_request(
     raise RuntimeError(f"Giving up on {path} after {MAX_ATTEMPTS} attempts: {last_error}") from last_error
 
 
-def fetch_all_contacts(url: str, service_role_key: str, page_size: int = 1000) -> dict[str, str]:
+def fetch_all_contacts(url: str, secret_key: str, page_size: int = 1000) -> dict[str, str]:
     email_to_id: dict[str, str] = {}
     offset = 0
     while True:
         page = rest_request(
             url,
-            service_role_key,
+            secret_key,
             f"contacts?select=id,email&limit={page_size}&offset={offset}&order=email",
             method="GET",
         )
@@ -282,13 +281,13 @@ def fetch_all_contacts(url: str, service_role_key: str, page_size: int = 1000) -
     return email_to_id
 
 
-def upsert_categories(url: str, service_role_key: str, names: set[str]) -> dict[str, str]:
+def upsert_categories(url: str, secret_key: str, names: set[str]) -> dict[str, str]:
     if not names:
         return {}
     body = [{"name": name} for name in sorted(names)]
     result = rest_request(
         url,
-        service_role_key,
+        secret_key,
         "categories?on_conflict=name",
         body,
         prefer="resolution=merge-duplicates,return=representation",
@@ -297,7 +296,7 @@ def upsert_categories(url: str, service_role_key: str, names: set[str]) -> dict[
 
 
 def insert_contacts(
-    url: str, service_role_key: str, rows: list[dict], batch_size: int
+    url: str, secret_key: str, rows: list[dict], batch_size: int
 ) -> dict[str, str]:
     email_to_id: dict[str, str] = {}
     inserted = 0
@@ -313,7 +312,7 @@ def insert_contacts(
             }
             for r in batch
         ]
-        result = rest_request(url, service_role_key, "contacts", payload, prefer="return=representation")
+        result = rest_request(url, secret_key, "contacts", payload, prefer="return=representation")
         for created in result:
             email_to_id[created["email"]] = created["id"]
         inserted += len(batch)
@@ -323,7 +322,7 @@ def insert_contacts(
 
 def link_categories(
     url: str,
-    service_role_key: str,
+    secret_key: str,
     rows: list[dict],
     email_to_contact_id: dict[str, str],
     name_to_category_id: dict[str, str],
@@ -344,7 +343,7 @@ def link_categories(
         batch = links[start : start + batch_size]
         rest_request(
             url,
-            service_role_key,
+            secret_key,
             "contact_categories?on_conflict=contact_id,category_id",
             batch,
             prefer="resolution=ignore-duplicates,return=minimal",
@@ -392,25 +391,25 @@ def main() -> None:
 
     env = load_env_local(args.env_file)
     url = env.get("NEXT_PUBLIC_SUPABASE_URL")
-    service_role_key = env.get("SUPABASE_SERVICE_ROLE_KEY")
-    if not url or not service_role_key:
-        print("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local", file=sys.stderr)
+    secret_key = env.get("SUPABASE_SECRET_KEY")
+    if not url or not secret_key:
+        print("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SECRET_KEY in .env.local", file=sys.stderr)
         sys.exit(1)
 
     all_category_names = {name for row in rows for name in row["categories"]}
     print(f"\nUpserting {len(all_category_names)} categories into {url} ...")
-    name_to_category_id = upsert_categories(url, service_role_key, all_category_names)
+    name_to_category_id = upsert_categories(url, secret_key, all_category_names)
 
     if args.link_only:
         print(f"Fetching existing contacts from {url} (--link-only, not inserting) ...")
-        email_to_contact_id = fetch_all_contacts(url, service_role_key)
+        email_to_contact_id = fetch_all_contacts(url, secret_key)
     else:
         print(f"Inserting {len(rows)} contacts into {url} ...")
-        email_to_contact_id = insert_contacts(url, service_role_key, rows, args.batch_size)
+        email_to_contact_id = insert_contacts(url, secret_key, rows, args.batch_size)
 
     print("Linking contacts to categories ...")
     linked = link_categories(
-        url, service_role_key, rows, email_to_contact_id, name_to_category_id, args.link_batch_size
+        url, secret_key, rows, email_to_contact_id, name_to_category_id, args.link_batch_size
     )
 
     print(f"done. {len(email_to_contact_id)} contacts, {len(name_to_category_id)} categories, {linked} links.")

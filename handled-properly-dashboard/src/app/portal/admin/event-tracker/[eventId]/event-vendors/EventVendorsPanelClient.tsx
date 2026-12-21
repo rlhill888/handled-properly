@@ -1,11 +1,10 @@
 "use client";
 
-import { useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { setEventVendors, type ActionState } from "./actions";
+import { setEventVendors } from "./actions";
 import MultiSelectField from "@/components/portal/MultiSelectField";
 import NewVendorForm from "@/components/portal/NewVendorForm";
-import SubmitButton from "@/components/portal/SubmitButton";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
 import styles from "@/styles/admin-shared.module.css";
 
 export default function EventVendorsPanelClient({
@@ -19,12 +18,16 @@ export default function EventVendorsPanelClient({
 }) {
   const router = useRouter();
   const boundAction = setEventVendors.bind(null, eventId);
-  const [state, formAction] = useActionState<ActionState, FormData>(boundAction, null);
 
   return (
     <div className={styles.form}>
-      <form action={formAction} className={styles.form}>
-        {state?.error && <p className={styles.error}>{state.error}</p>}
+      <AutosaveForm
+        action={boundAction}
+        saveKey={`event-vendors:${eventId}`}
+        label="Event vendor list"
+        className={styles.form}
+        onSaved={() => router.refresh()}
+      >
 
         <MultiSelectField
           name="contact_ids"
@@ -35,11 +38,7 @@ export default function EventVendorsPanelClient({
           placeholder="Search contacts by name…"
           searchPlaceholder="Search contacts…"
         />
-
-        <div className={styles.actions}>
-          <SubmitButton pendingLabel="Saving…">Save Vendor List</SubmitButton>
-        </div>
-      </form>
+      </AutosaveForm>
 
       <div style={{ marginTop: 24, paddingTop: 24, borderTop: "1px solid var(--border)" }}>
         <h3 className={styles.cardTitle}>Add a New Vendor</h3>

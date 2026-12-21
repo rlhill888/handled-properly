@@ -92,9 +92,9 @@ There are three clients in `src/lib/supabase/`. Picking the right one is the mai
 
 | Client | File | Key | Use for |
 | --- | --- | --- | --- |
-| Server (per-request) | `server.ts` | anon key + the user's session cookie | Almost everything in Server Components and Server Actions. **Subject to RLS.** |
-| Browser | `client.ts` | anon key + session | Client Components that need live data: the Realtime chat subscription and sign-in. Subject to RLS. |
-| Admin (service role) | `admin.ts` | `SUPABASE_SERVICE_ROLE_KEY` | Server-only operations that must bypass RLS: public pages reading site content, anonymous Form submissions and Client Applications, Auth Admin API calls for invites, and public-bucket uploads. **Never import from a Client Component.** |
+| Server (per-request) | `server.ts` | publishable key + the user's session cookie | Almost everything in Server Components and Server Actions. **Subject to RLS.** |
+| Browser | `client.ts` | publishable key + session | Client Components that need live data: the Realtime chat subscription and sign-in. Subject to RLS. |
+| Admin (service role) | `admin.ts` | `SUPABASE_SECRET_KEY` (`sb_secret_...`) | Server-only operations that must bypass RLS: public pages reading site content, anonymous Form submissions and Client Applications, Auth Admin API calls for invites, and public-bucket uploads. **Never import from a Client Component.** |
 
 Generated types live in `src/lib/supabase/database.types.ts`. Regenerate them after adding a migration.
 
@@ -106,7 +106,7 @@ Generated types live in `src/lib/supabase/database.types.ts`. Regenerate them af
 
 **Gating happens in two layers:**
 
-1. `src/proxy.ts` → `lib/supabase/middleware.ts` refreshes the session cookie on every request, and redirects to `/portal/signin` if a `/portal/*` path (other than sign-in) is hit without a user. It does *not* check roles.
+1. `src/proxy.ts` → `lib/supabase/proxy.ts` refreshes the session cookie on every request (via `getClaims()`), and redirects to `/portal/signin` if a `/portal/*` path (other than sign-in) is hit without a user. It does *not* check roles.
 2. Each section's `layout.tsx` (`portal/admin`, `portal/staff`, `portal/client`, `portal/vendor`) calls `getCurrentActor()` and redirects anyone with the wrong role to `/portal`. `/portal` itself sends Staff and Vendors to their events list and renders a home screen for Admin and Client.
 
 On top of that, **Postgres RLS is the main enforcement layer.** Every table has policies (~100 across the migrations) built on SQL helper functions such as `is_admin()`, `current_event_staff_id()`, `current_client_id()`, `current_vendor_id()`, `is_on_roster(event)`, `is_client_for_event(event)`, `is_vendor_for_event(event)`, and `shares_roster_with(...)`. Server Actions also re-check `getCurrentActor()` before mutating. Some rules are enforced only in the UI, not in RLS or actions. Examples: a Vendor's RLS policy on `vendor_event_details` returns the whole row, including `admin_notes`; the Completed-Event lock is server-checked only for Assignment and Roster add/remove actions; and admin-chosen assignees and Conversation participants aren't checked against the Roster server-side.
@@ -179,6 +179,8 @@ Fully built (`ChatView` subscribes to Supabase Realtime `postgres_changes` on `m
 3. Attached Forms get fill links. If the HTML already has buttons, an AI step (`ai-email-button-mapping.ts`) *suggests* which button should link to which Form. The admin confirms before anything is rewritten.
 4. `sendMassEmail` stores the `email_sends` row, then loops `sendEmail()` per recipient. SES has no multi-recipient distinct-content call without saved templates.
 
+Keeping this mail out of spam folders depends on domain authentication, unsubscribe, and sending reputation. The setup status and to-dos are in [`email-deliverability.md`](./email-deliverability.md).
+
 ### Forms
 Admin builds a Form in `FormBuilder` (fields + theme). The admin can also generate a design from a prompt with AI (`ai-form-design.ts`, which can use Claude's web search tool to find a banner image), Server Actions accept bodies up to 4 MB (`next.config.ts`). Anyone with the link fills it at `/forms/fill/[formId]`. The submission is written with the service-role client, matched to or creating a Contact by email, with files going to `form-submissions`. Results are at `/portal/admin/form/results/[formId]`. A staff results page (`/portal/staff/form-results/[formId]`) also exists but nothing links to it since Form scoping was retired (ADR 0014).
 
@@ -201,7 +203,7 @@ All use the Anthropic SDK with model `claude-opus-5` and `ANTHROPIC_API_KEY`. Ea
 cd handled-properly-dashboard
 npm install
 npx supabase start                # local stack; ports are customized in supabase/config.toml (API on 54331)
-cp .env.local.example .env.local  # fill the anon + service-role keys from `npx supabase status`
+cp .env.local.example .env.local  # fill the publishable + secret keys from `npx supabase status`
 node scripts/seed-local-admin.mjs <email> <password>   # create an admin login (local only)
 npm run dev                       # http://127.0.0.1:3000
 ```

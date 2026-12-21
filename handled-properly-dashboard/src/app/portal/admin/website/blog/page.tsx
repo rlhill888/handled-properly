@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { getAllBlogPosts } from "@/lib/data/site-content";
-import DeletePostButton from "./DeletePostButton";
+import DeletePostButton, { DeletablePostCard } from "./DeletePostButton";
 import styles from "@/styles/admin-shared.module.css";
 
 export default async function BlogPage() {
@@ -29,7 +29,7 @@ export default async function BlogPage() {
       ) : (
         <div className={styles.postCardGrid}>
           {posts.map((post) => (
-            <div key={post.id} className={styles.postCard}>
+            <DeletablePostCard key={post.id} className={styles.postCard}>
               {post.coverImageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={post.coverImageUrl} alt="" className={styles.eventCardImage} />
@@ -54,7 +54,7 @@ export default async function BlogPage() {
                 </Link>
                 <DeletePostButton postId={post.id} title={post.title} />
               </div>
-            </div>
+            </DeletablePostCard>
           ))}
         </div>
       )}

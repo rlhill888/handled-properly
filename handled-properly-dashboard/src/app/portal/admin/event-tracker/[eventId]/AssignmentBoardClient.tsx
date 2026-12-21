@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useOptimistic, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { updateAssignmentStatus } from "./assignments/actions";
+import { useSave } from "@/components/portal/save/useSave";
 import AssignmentCard, { type AssignmentData } from "./assignments/AssignmentCard";
 import type { StaffOption } from "./assignments/NewAssignmentForm";
 import Modal from "@/components/portal/Modal";
@@ -50,18 +51,24 @@ export default function AssignmentBoardClient({
   const [dragOffset, setDragOffset] = useState<{ x: number; y: number } | null>(null);
   const [dragOverStatus, setDragOverStatus] = useState<AssignmentData["status"] | null>(null);
   const [openAssignmentId, setOpenAssignmentId] = useState<string | null>(null);
-  const [, startTransition] = useTransition();
-  // Drops need to show the card in its new column right away — the write +
-  // revalidatePath/router.refresh() round trip is slow enough that without
-  // this, the card visibly snaps back to its old column and then jumps to
-  // the new one once the server data catches up. React automatically
-  // reconciles this back to the real `assignments` prop once the transition
-  // below (which stays pending through the router.refresh()) settles.
-  const [optimisticAssignments, setOptimisticStatus] = useOptimistic(
-    assignments,
-    (state, update: { id: string; status: AssignmentData["status"] }) =>
-      state.map((a) => (a.id === update.id ? { ...a, status: update.status } : a))
-  );
+  const save = useSave();
+  // Drops show the card in its new column right away and keep it there
+  // while saving (and through a failed save, until the user picks Retry or
+  // Dismiss in the error popup). Each override remembers the status it was
+  // made against, so it goes inert once the refreshed `assignments` prop
+  // moves on; Dismiss deletes it, snapping the card back.
+  const [statusOverrides, setStatusOverrides] = useState<
+    Record<string, { from: AssignmentData["status"]; to: AssignmentData["status"] }>
+  >({});
+  // Assignments deleted from the modal, hidden until the refresh drops them.
+  const [hiddenIds, setHiddenIds] = useState<string[]>([]);
+
+  const optimisticAssignments = assignments
+    .filter((a) => !hiddenIds.includes(a.id))
+    .map((a) => {
+      const override = statusOverrides[a.id];
+      return override && override.from === a.status ? { ...a, status: override.to } : a;
+    });
 
   const columnRefs = useRef(new Map<string, HTMLDivElement>());
   const pointerState = useRef<{
@@ -72,7 +79,7 @@ export default function AssignmentBoardClient({
     dragging: boolean;
   } | null>(null);
 
-  const openAssignment = assignments.find((a) => a.id === openAssignmentId) ?? null;
+  const openAssignment = optimisticAssignments.find((a) => a.id === openAssignmentId) ?? null;
   // AssignmentCard (shown in the modal below) can delete an assignment from
   // right here — derived (not synced via an effect) so the modal closes
   // itself the moment its assignment no longer exists in `assignments`,
@@ -94,17 +101,27 @@ export default function AssignmentBoardClient({
   }, []);
 
   const commitDrop = (id: string, status: AssignmentData["status"]) => {
-    const assignment = assignments.find((a) => a.id === id);
-    if (!assignment || assignment.status === status) return;
-    startTransition(async () => {
-      setOptimisticStatus({ id, status });
-      const result = await updateAssignmentStatus(eventId, id, status);
-      if (result?.error) alert(result.error);
-      // Keeps this transition (and so the optimistic status above) pending
-      // until the refreshed server data actually lands, instead of reverting
-      // to the stale pre-drop status the instant the write finishes.
-      router.refresh();
-    });
+    const assignment = optimisticAssignments.find((a) => a.id === id);
+    const original = assignments.find((a) => a.id === id);
+    if (!assignment || !original || assignment.status === status) return;
+    setStatusOverrides((current) => ({ ...current, [id]: { from: original.status, to: status } }));
+    void save(
+      async () => {
+        const result = await updateAssignmentStatus(eventId, id, status);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      {
+        key: `assignment-status:${id}`,
+        label: `Moving "${assignment.title}"`,
+        rollback: () =>
+          setStatusOverrides((current) => {
+            const next = { ...current };
+            delete next[id];
+            return next;
+          }),
+      }
+    );
   };
 
   const handlePointerDown = (assignmentId: string) => (e: React.PointerEvent<HTMLDivElement>) => {
@@ -226,6 +243,15 @@ export default function AssignmentBoardClient({
             existingAssignments={existingAssignments}
             eventTasks={eventTasks}
             isLocked={isLocked}
+            onDeleted={() => {
+              const id = openAssignment.id;
+              setHiddenIds((current) => [...current, id]);
+              setOpenAssignmentId(null);
+            }}
+            onDeleteUndone={() => {
+              const id = openAssignment.id;
+              setHiddenIds((current) => current.filter((h) => h !== id));
+            }}
           />
         )}
       </Modal>

@@ -15,16 +15,18 @@ export type CurrentActor =
 // 20260913200000_add_vendor_login.sql).
 export async function getCurrentActor(): Promise<CurrentActor> {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims() verifies the session JWT against the project's signing keys
+  // locally (no Auth server round trip), which matters since every portal
+  // layout calls this. `sub` is the Auth user id.
+  const { data } = await supabase.auth.getClaims();
+  const authUserId = data?.claims.sub;
 
-  if (!user) return null;
+  if (!authUserId) return null;
 
   const { data: admin } = await supabase
     .from("admins")
     .select("id")
-    .eq("auth_user_id", user.id)
+    .eq("auth_user_id", authUserId)
     .maybeSingle();
 
   if (admin) return { role: "admin", adminId: admin.id };
@@ -32,7 +34,7 @@ export async function getCurrentActor(): Promise<CurrentActor> {
   const { data: staff } = await supabase
     .from("event_staff")
     .select("id, contact_id, invite_status")
-    .eq("auth_user_id", user.id)
+    .eq("auth_user_id", authUserId)
     .maybeSingle();
 
   if (staff) {
@@ -47,7 +49,7 @@ export async function getCurrentActor(): Promise<CurrentActor> {
   const { data: client } = await supabase
     .from("clients")
     .select("id, contact_id, invite_status")
-    .eq("auth_user_id", user.id)
+    .eq("auth_user_id", authUserId)
     .maybeSingle();
 
   if (client) {
@@ -62,7 +64,7 @@ export async function getCurrentActor(): Promise<CurrentActor> {
   const { data: vendor } = await supabase
     .from("vendors")
     .select("id, contact_id, invite_status")
-    .eq("auth_user_id", user.id)
+    .eq("auth_user_id", authUserId)
     .maybeSingle();
 
   if (vendor) {
