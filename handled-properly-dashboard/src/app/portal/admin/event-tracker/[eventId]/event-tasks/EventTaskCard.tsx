@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   addEventTaskUpdate,
@@ -9,11 +9,14 @@ import {
   syncEventTaskAssignments,
 } from "./actions";
 import MultiSelectField from "@/components/portal/MultiSelectField";
+import { useSave } from "@/components/portal/save/useSave";
+import { useOptimisticValue } from "../useOptimisticValue";
 import styles from "@/styles/admin-shared.module.css";
 import commentStyles from "@/components/portal/CommentsSection.module.css";
 import type { EventTaskData, RequestOption, AssignmentOption } from "./EventTasksBoardClient";
 
 const STATUS_OPTIONS: { value: EventTaskData["status"]; label: string }[] = [
+  { value: "not_started", label: "Not Started" },
   { value: "in_progress", label: "In Progress" },
   { value: "blocked", label: "Blocked" },
   { value: "done", label: "Done" },
@@ -37,52 +40,94 @@ export default function EventTaskCard({
   isLocked: boolean;
 }) {
   const router = useRouter();
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const save = useSave();
+  const [status, setShownStatus, clearShownStatus] = useOptimisticValue(task.status);
   const [draft, setDraft] = useState("");
+  // Updates shown in the list the moment they're posted. Each one is hidden
+  // once its save succeeded AND the refreshed `task.updates` has arrived
+  // (a new array), so it never blinks out before the real one shows up.
+  const [pendingUpdates, setPendingUpdates] = useState<
+    { id: number; body: string; from: EventTaskData["updates"]; saved: boolean }[]
+  >([]);
+  const nextPendingId = useRef(0);
+  // Bumped on Dismiss to remount the multi-selects from what's stored.
+  const [selectsRevision, setSelectsRevision] = useState(0);
 
-  const handleStatusChange = (status: EventTaskData["status"]) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await setEventTaskStatus(task.id, eventId, status);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+  const handleStatusChange = (next: EventTaskData["status"]) => {
+    setShownStatus(next);
+    void save(
+      async () => {
+        const result = await setEventTaskStatus(task.id, eventId, next);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      { key: `event-task-status:${task.id}`, label: "Event task status", rollback: clearShownStatus }
+    );
   };
 
   const handlePostUpdate = () => {
-    if (!draft.trim()) return;
-    setError(null);
-    startTransition(async () => {
-      const result = await addEventTaskUpdate(task.id, eventId, draft);
-      if (result?.error) setError(result.error);
-      else setDraft("");
-      router.refresh();
-    });
+    const body = draft.trim();
+    if (!body) return;
+    const id = nextPendingId.current++;
+    setPendingUpdates((current) => [...current, { id, body, from: task.updates, saved: false }]);
+    setDraft("");
+    void save(
+      async () => {
+        const result = await addEventTaskUpdate(task.id, eventId, body);
+        if (!result?.error) {
+          setPendingUpdates((current) => current.map((u) => (u.id === id ? { ...u, saved: true } : u)));
+          router.refresh();
+        }
+        return result;
+      },
+      {
+        key: `event-task-update:${task.id}:${id}`,
+        label: "Event task update",
+        // Give the text back so nothing typed is lost.
+        rollback: () => {
+          setPendingUpdates((current) => current.filter((u) => u.id !== id));
+          setDraft((current) => (current.trim() ? `${body}\n\n${current}` : body));
+        },
+      }
+    );
   };
 
-  const handleDependenciesChange = (requestIds: string[]) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await syncEventTaskDependencies(task.id, eventId, requestIds);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+  const syncSelection = (fn: () => Promise<unknown>, key: string, label: string) => {
+    void save(
+      async () => {
+        const result = await fn();
+        router.refresh();
+        return result;
+      },
+      {
+        key,
+        label,
+        rollback: () => {
+          router.refresh();
+          setSelectsRevision((r) => r + 1);
+        },
+      }
+    );
   };
 
-  const handleAssignmentsChange = (assignmentIds: string[]) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await syncEventTaskAssignments(task.id, eventId, assignmentIds);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
-  };
+  const handleDependenciesChange = (requestIds: string[]) =>
+    syncSelection(
+      () => syncEventTaskDependencies(task.id, eventId, requestIds),
+      `event-task-deps:${task.id}`,
+      "Blocking requests"
+    );
+
+  const handleAssignmentsChange = (assignmentIds: string[]) =>
+    syncSelection(
+      () => syncEventTaskAssignments(task.id, eventId, assignmentIds),
+      `event-task-assignments:${task.id}`,
+      "Associated assignments"
+    );
+
+  const shownPending = pendingUpdates.filter((u) => !u.saved || u.from === task.updates);
 
   return (
     <div className={styles.form}>
-      {error && <p className={styles.error}>{error}</p>}
-
       {task.description && <p>{task.description}</p>}
 
       <div className={styles.field}>
@@ -92,8 +137,8 @@ export default function EventTaskCard({
         <select
           id={`status-${task.id}`}
           className={styles.select}
-          value={task.status}
-          disabled={isLocked || isPending}
+          value={status}
+          disabled={isLocked}
           onChange={(e) => handleStatusChange(e.target.value as EventTaskData["status"])}
         >
           {STATUS_OPTIONS.map((o) => (
@@ -108,11 +153,19 @@ export default function EventTaskCard({
         <h2 className={styles.cardTitle}>Updates</h2>
         <p className={styles.description}>Write updates the client can read.</p>
         <div className={commentStyles.list}>
-          {task.updates.length === 0 && <p className={styles.emptyState}>No updates yet.</p>}
+          {task.updates.length === 0 && shownPending.length === 0 && <p className={styles.emptyState}>No updates yet.</p>}
           {task.updates.map((update) => (
             <div key={update.id} className={commentStyles.comment}>
               <div className={commentStyles.commentMeta}>
                 <span className={commentStyles.commentTime}>{new Date(update.createdAt).toLocaleString()}</span>
+              </div>
+              <p className={commentStyles.commentBody}>{update.body}</p>
+            </div>
+          ))}
+          {shownPending.map((update) => (
+            <div key={`pending-${update.id}`} className={commentStyles.comment}>
+              <div className={commentStyles.commentMeta}>
+                <span className={commentStyles.commentTime}>Posting…</span>
               </div>
               <p className={commentStyles.commentBody}>{update.body}</p>
             </div>
@@ -129,7 +182,7 @@ export default function EventTaskCard({
           <button
             type="button"
             className={styles.primaryButton}
-            disabled={isPending || !draft.trim()}
+            disabled={!draft.trim()}
             onClick={handlePostUpdate}
           >
             Post
@@ -138,6 +191,7 @@ export default function EventTaskCard({
       </div>
 
       <MultiSelectField
+        key={`request_ids-${selectsRevision}`}
         name="request_ids"
         label="Set a request to block this event task"
         options={requestOptions}
@@ -148,6 +202,7 @@ export default function EventTaskCard({
       />
 
       <MultiSelectField
+        key={`assignment_ids-${selectsRevision}`}
         name="assignment_ids"
         label="Associated assignments"
         helperText="the staff-side work behind this event task — visible to staff"

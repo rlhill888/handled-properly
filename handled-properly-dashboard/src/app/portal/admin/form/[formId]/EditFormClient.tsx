@@ -4,6 +4,7 @@ import Link from "next/link";
 import FormBuilder, { type FormTheme, type FormField } from "@/components/FormBuilder";
 import { updateForm, deleteForm } from "../actions";
 import { useRouter } from "next/navigation";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "../form-editor.module.css";
 import sharedStyles from "@/styles/admin-shared.module.css";
 
@@ -24,14 +25,19 @@ export default function EditFormClient({
 }) {
   const router = useRouter();
 
-  const handleDelete = async () => {
+  const save = useSave();
+
+  // Leaves the page only once the delete has gone through; a failure shows
+  // the save-error popup and keeps the admin here.
+  const handleDelete = () => {
     if (!confirm(`Delete "${initialTitle}"? This can't be undone.`)) return;
-    const result = await deleteForm(formId);
-    if (result?.error) {
-      alert(result.error);
-      return;
-    }
-    router.push("/portal/admin/form");
+    void save(() => deleteForm(formId), {
+      key: `form-delete:${formId}`,
+      label: `Deleting "${initialTitle}"`,
+      hint: "Closing keeps the form.",
+    }).then((ok) => {
+      if (ok) router.push("/portal/admin/form");
+    });
   };
 
   return (
@@ -43,7 +49,7 @@ export default function EditFormClient({
       <span className={styles.eyebrow}>Admin</span>
       <h1 className={styles.title}>Edit Form</h1>
       <p className={styles.description}>
-        Changes save when you click Save — nothing persists until then.
+        Changes save automatically as you make them.
       </p>
 
       <div className={`${sharedStyles.card} ${styles.metaCard}`}>
@@ -74,7 +80,7 @@ export default function EditFormClient({
           initialDescription={initialDescription}
           initialTheme={initialTheme}
           onSave={(data) => updateForm(formId, data)}
-          saveLabel="Save Changes"
+          autosave={{ key: `form:${formId}`, label: "Form" }}
         />
       </div>
     </div>

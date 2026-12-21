@@ -1,0 +1,173 @@
+/* Pinned to the top of the content column — offset by the fixed 240px
+   sidebar on desktop (see portal-shell.module.css) so it centers over the
+   page, not the whole window. Above every portal modal (z-index 100) and
+   the mobile nav drawer (200/201), since a save can fail from either. */
+.region {
+  position: fixed;
+  top: 16px;
+  left: 240px;
+  right: 0;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px;
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  width: 100%;
+  max-width: 480px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-left: 3px solid #b3261e;
+  border-radius: 4px;
+  padding: 16px 16px 16px 20px;
+  box-shadow: 0 10px 24px rgba(10, 10, 10, 0.12);
+  animation: slideIn 0.2s ease-out;
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Same treatment as admin-shared's .eyebrow, in the error red. */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: #b3261e;
+}
+
+.eyebrow::before {
+  content: "";
+  width: 14px;
+  height: 1px;
+  background: currentColor;
+}
+
+.subject {
+  margin-top: 6px;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow-wrap: anywhere;
+}
+
+.message {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+/* admin-shared .primaryButton, compacted for a toast. */
+.retryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: #ffffff;
+  background: #0a0a0a;
+  border: 1px solid #0a0a0a;
+  border-radius: 4px;
+  padding: 7px 14px;
+  cursor: pointer;
+  transition: opacity 0.2s ease;
+}
+
+.retryButton:hover {
+  opacity: 0.85;
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* Same as the portal Modal's close button. */
+.closeButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.closeButton:hover {
+  border-color: #0a0a0a;
+  color: #0a0a0a;
+}
+
+.more {
+  pointer-events: auto;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--foreground);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 6px 12px;
+}
+
+/* Below 900px the sidebar becomes a top bar (portal-shell.module.css), so
+   span the full width with the standard 16px gutter. */
+@media (max-width: 899px) {
+  .region {
+    left: 0;
+    top: 12px;
+  }
+
+  .toast {
+    max-width: none;
+  }
+}

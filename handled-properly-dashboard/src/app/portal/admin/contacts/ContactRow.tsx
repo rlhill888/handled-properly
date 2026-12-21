@@ -1,8 +1,10 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useRef, useState } from "react";
 import { setContactCategories } from "./actions";
 import SelectDropdown from "@/components/portal/SelectDropdown";
+import ContactMetadataButton from "./ContactMetadataButton";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 export type ContactRowData = {
@@ -10,6 +12,7 @@ export type ContactRowData = {
   name: string;
   email: string;
   phone: string | null;
+  metadata: Record<string, unknown> | null;
   isClient: boolean;
   isStaff: boolean;
   isVendor: boolean;
@@ -26,15 +29,24 @@ export default function ContactRow({
 }) {
   const [expanded, setExpanded] = useState(false);
   const [selectedCategoryIds, setSelectedCategoryIds] = useState(contact.categoryIds);
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const save = useSave();
+  // What's actually stored — where a dismissed failure puts the pills back.
+  const savedCategoryIds = useRef(contact.categoryIds);
+  // Each save sends the whole list, so run them one after another: the last
+  // click always lands last.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
   const saveCategories = (next: string[]) => {
     setSelectedCategoryIds(next);
-    startTransition(async () => {
-      const result = await setContactCategories(contact.id, next);
-      if (result?.error) setError(result.error);
-    });
+    queue.current = queue.current.then(() =>
+      save(() => setContactCategories(contact.id, next), {
+        key: `contact-categories:${contact.id}`,
+        label: `Categories for ${contact.name}`,
+        rollback: () => setSelectedCategoryIds(savedCategoryIds.current),
+      }).then((ok) => {
+        if (ok) savedCategoryIds.current = next;
+      })
+    );
   };
 
   const addCategory = (categoryId: string) => {
@@ -70,7 +82,6 @@ export default function ContactRow({
 
       {expanded && (
         <div className={styles.accordionBody}>
-          {error && <p className={styles.error}>{error}</p>}
 
           <table className={`${styles.table} ${styles.keyValueTable}`}>
             <tbody>
@@ -84,6 +95,8 @@ export default function ContactRow({
               </tr>
             </tbody>
           </table>
+
+          <ContactMetadataButton name={contact.name} metadata={contact.metadata} />
 
           {(contact.isClient || contact.isStaff || contact.isVendor) && (
             <div className={styles.metaRow}>
@@ -106,7 +119,6 @@ export default function ContactRow({
                         type="button"
                         className={styles.pillDelete}
                         aria-label={`Remove ${category.name}`}
-                        disabled={isPending}
                         onClick={() => removeCategory(category.id)}
                       >
                         ×

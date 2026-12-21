@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useTransition } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { setEventHeaderImage, removeEventHeaderImage, type ActionState } from "../actions";
+import { setEventHeaderImage, removeEventHeaderImage } from "../actions";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 export default function EventHeaderImageSettings({
@@ -13,53 +14,87 @@ export default function EventHeaderImageSettings({
   hasImage: boolean;
 }) {
   const router = useRouter();
-  const boundUpload = setEventHeaderImage.bind(null, eventId);
-  const [state, formAction, isUploading] = useActionState<ActionState, FormData>(boundUpload, null);
-  const wasUploading = useRef(false);
-  const [isRemoving, startRemove] = useTransition();
+  const save = useSave();
+  // A local preview of the picked file, shown while it uploads and cleared
+  // once the upload settles (the page header then shows the stored image).
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [removed, setRemoved] = useState(false);
 
   useEffect(() => {
-    if (wasUploading.current && !isUploading && state === null) {
-      router.refresh();
-    }
-    wasUploading.current = isUploading;
-  }, [isUploading, state, router]);
+    return () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+    };
+  }, [previewUrl]);
+
+  const showImage = (hasImage && !removed) || previewUrl !== null;
+
+  const handleUpload = (file: File) => {
+    setRemoved(false);
+    setPreviewUrl(URL.createObjectURL(file));
+    const formData = new FormData();
+    formData.append("header_image", file);
+    void save(
+      async () => {
+        const result = await setEventHeaderImage(eventId, null, formData);
+        if (!result?.error) {
+          setPreviewUrl(null);
+          router.refresh();
+        }
+        return result;
+      },
+      {
+        key: `event-header-image:${eventId}`,
+        label: "Event header image",
+        rollback: () => setPreviewUrl(null),
+      }
+    );
+  };
 
   const handleRemove = () => {
     if (!confirm("Remove this event's header image?")) return;
-    startRemove(async () => {
-      await removeEventHeaderImage(eventId);
-      router.refresh();
-    });
+    setRemoved(true);
+    setPreviewUrl(null);
+    void save(
+      async () => {
+        const result = await removeEventHeaderImage(eventId);
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      {
+        key: `event-header-image:${eventId}`,
+        label: "Removing the event header image",
+        rollback: () => setRemoved(false),
+      }
+    );
   };
 
   return (
     <div className={styles.field}>
       <span className={styles.label}>Header image</span>
-      <form action={formAction} className={styles.eventHeaderImageControls}>
-        {state?.error && <p className={styles.error}>{state.error}</p>}
+      {previewUrl && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={previewUrl} alt="" className={styles.eventHeaderImage} />
+      )}
+      <div className={styles.eventHeaderImageControls}>
         <label className={styles.secondaryButton}>
-          {isUploading ? "Uploading…" : hasImage ? "Change image" : "Add header image"}
+          {previewUrl ? "Uploading…" : showImage ? "Change image" : "Add header image"}
           <input
             type="file"
-            name="header_image"
             accept="image/*"
             hidden
-            disabled={isUploading}
-            onChange={(e) => e.currentTarget.form?.requestSubmit()}
+            onChange={(e) => {
+              const file = e.target.files?.[0];
+              e.target.value = "";
+              if (file) handleUpload(file);
+            }}
           />
         </label>
-        {hasImage && (
-          <button
-            type="button"
-            className={styles.dangerButton}
-            disabled={isRemoving}
-            onClick={handleRemove}
-          >
-            {isRemoving ? "Removing…" : "Remove"}
+        {showImage && !previewUrl && (
+          <button type="button" className={styles.dangerButton} onClick={handleRemove}>
+            Remove
           </button>
         )}
-      </form>
+      </div>
     </div>
   );
 }

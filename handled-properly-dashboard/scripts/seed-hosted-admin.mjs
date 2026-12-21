@@ -9,7 +9,7 @@ import { config } from "dotenv";
 config({ path: ".env.local" });
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const secretKey = process.env.SUPABASE_SECRET_KEY;
 
 if (!url || url.includes("127.0.0.1")) {
   console.error(`Refusing to run: NEXT_PUBLIC_SUPABASE_URL looks local (${url}). Use seed-local-admin.mjs instead.`);
@@ -24,7 +24,7 @@ if (!email || !password) {
   process.exit(1);
 }
 
-const supabase = createClient(url, serviceRoleKey, {
+const supabase = createClient(url, secretKey, {
   auth: { autoRefreshToken: false, persistSession: false },
 });
 

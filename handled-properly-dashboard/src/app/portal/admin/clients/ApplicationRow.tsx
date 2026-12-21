@@ -8,6 +8,7 @@ import {
   declineApplication,
 } from "./applications-actions";
 import InvitePromptModal from "./InvitePromptModal";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 export type ApplicationRowData = {
@@ -32,8 +33,14 @@ export default function ApplicationRow({ application }: { application: Applicati
   const [summary, setSummary] = useState(application.aiSummary);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [isSummarizing, startSummarize] = useTransition();
-  const [isActing, startAction] = useTransition();
-  const [actionError, setActionError] = useState<string | null>(null);
+  const save = useSave();
+  // Optimistic status after Convert/Decline — applies until the refreshed
+  // row arrives (a new `application` object) or a failure is dismissed.
+  const [statusOverride, setStatusOverride] = useState<{
+    from: ApplicationRowData;
+    to: ApplicationRowData["status"];
+  } | null>(null);
+  const status = statusOverride && statusOverride.from === application ? statusOverride.to : application.status;
   const [convertedClient, setConvertedClient] = useState<{ id: string; name: string } | null>(null);
 
   const toggleExpanded = () => {
@@ -50,28 +57,34 @@ export default function ApplicationRow({ application }: { application: Applicati
   };
 
   const handleConvert = () => {
-    setActionError(null);
-    startAction(async () => {
-      const result = await convertApplicationToClient(application.id);
-      if (result && "error" in result) {
-        setActionError(result.error);
-      } else if (result && "client" in result) {
+    setStatusOverride({ from: application, to: "converted" });
+    void save(
+      async () => {
+        const result = await convertApplicationToClient(application.id);
         // Don't router.refresh() yet — the applications query filters out
         // converted rows, so an immediate refresh would unmount this row
         // (and the invite prompt below) before the admin can act on it.
         // Refresh only once they've closed the prompt instead.
-        setConvertedClient(result.client);
+        if (result && "client" in result) setConvertedClient(result.client);
+        return result;
+      },
+      {
+        key: `application:${application.id}`,
+        label: `Converting ${application.name} to a client`,
+        rollback: () => setStatusOverride(null),
       }
-    });
+    );
   };
 
   const handleDecline = () => {
     if (!confirm("Decline this application?")) return;
-    setActionError(null);
-    startAction(async () => {
-      const result = await declineApplication(application.id);
-      if (result?.error) setActionError(result.error);
-      else router.refresh();
+    setStatusOverride({ from: application, to: "declined" });
+    void save(() => declineApplication(application.id), {
+      key: `application:${application.id}`,
+      label: `Declining ${application.name}'s application`,
+      rollback: () => setStatusOverride(null),
+    }).then((ok) => {
+      if (ok) router.refresh();
     });
   };
 
@@ -85,7 +98,10 @@ export default function ApplicationRow({ application }: { application: Applicati
       >
         <span className={styles.accordionTitle}>{application.name}</span>
         <span className={styles.metaRow}>
-          {application.status === "declined" && <span className={styles.badgeMuted}>Declined</span>}
+          {status === "declined" && <span className={styles.badgeMuted}>Declined</span>}
+          {status === "converted" && application.status !== "converted" && (
+            <span className={styles.badge}>Converted</span>
+          )}
           <span className={styles.badgeMuted}>
             {new Date(application.submittedAt).toLocaleDateString()}
           </span>
@@ -145,23 +161,19 @@ export default function ApplicationRow({ application }: { application: Applicati
             </tbody>
           </table>
 
-          {actionError && <p className={styles.error}>{actionError}</p>}
-
-          {application.status === "pending" && (
+          {status === "pending" && (
             <div className={styles.actions}>
               <button
                 type="button"
                 className={styles.primaryButton}
                 onClick={handleConvert}
-                disabled={isActing}
               >
-                {isActing ? "Working…" : "Convert to Client"}
+                Convert to Client
               </button>
               <button
                 type="button"
                 className={styles.secondaryButton}
                 onClick={handleDecline}
-                disabled={isActing}
               >
                 Decline
               </button>

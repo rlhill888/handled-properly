@@ -4,47 +4,38 @@ import CategoryManager from "./CategoryManager";
 import NewCategoryForm from "./NewCategoryForm";
 import NewContactForm from "./NewContactForm";
 import ContactsList from "./ContactsList";
-import { type ContactRowData } from "./ContactRow";
+import ContactsSearchBox from "./ContactsSearchBox";
+import { fetchContactsPage } from "./data";
 import AddModalButton from "@/components/portal/AddModalButton";
 import styles from "@/styles/admin-shared.module.css";
+
+function hrefFor(params: { category?: string; q?: string }) {
+  const search = new URLSearchParams();
+  if (params.category) search.set("category", params.category);
+  if (params.q) search.set("q", params.q);
+  const qs = search.toString();
+  return qs ? `/portal/admin/contacts?${qs}` : "/portal/admin/contacts";
+}
 
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ category?: string }>;
+  searchParams: Promise<{ category?: string; q?: string }>;
 }) {
-  const { category: categoryFilter } = await searchParams;
+  const { category: categoryFilter, q: rawQuery } = await searchParams;
+  const q = (rawQuery ?? "").trim();
+
   const supabase = await createSupabaseServerClient();
 
-  const [{ data: contacts, error }, { data: categories }] = await Promise.all([
-    supabase
-      .from("contacts")
-      .select(
-        "id, name, email, phone, clients(id), event_staff(id), event_vendors(event_id), contact_categories(category_id), event_attendance(events(id,name))"
-      )
-      .order("name", { ascending: true }),
+  const [{ data: categories }, pageResult] = await Promise.all([
     supabase.from("categories").select("id, name").order("name", { ascending: true }),
+    fetchContactsPage(supabase, { category: categoryFilter, q, page: 1 }),
   ]);
-
   const categoryOptions = categories ?? [];
 
-  let rows: ContactRowData[] = (contacts ?? []).map((row) => ({
-    id: row.id,
-    name: row.name,
-    email: row.email,
-    phone: row.phone,
-    isClient: row.clients !== null,
-    isStaff: row.event_staff !== null,
-    isVendor: row.event_vendors.length > 0,
-    categoryIds: row.contact_categories.map((cc) => cc.category_id),
-    attendingEventNames: row.event_attendance
-      .map((ea) => ea.events?.name)
-      .filter((name): name is string => Boolean(name)),
-  }));
-
-  if (categoryFilter) {
-    rows = rows.filter((row) => row.categoryIds.includes(categoryFilter));
-  }
+  const loadError = "error" in pageResult ? pageResult.error : null;
+  const rows = "error" in pageResult ? [] : pageResult.rows;
+  const totalCount = "error" in pageResult ? 0 : pageResult.totalCount;
 
   return (
     <div className={styles.page}>
@@ -64,7 +55,7 @@ export default async function ContactsPage({
         </div>
       </div>
 
-      {error && <p className={styles.error}>Could not load contacts: {error.message}</p>}
+      {loadError && <p className={styles.error}>Could not load contacts: {loadError}</p>}
 
       <div className={styles.card}>
         <div className={styles.cardHeaderRow}>
@@ -81,10 +72,10 @@ export default async function ContactsPage({
 
       <div className={styles.card}>
         <div className={styles.header} style={{ marginBottom: 0 }}>
-          <h2 className={styles.cardTitle}>All Contacts ({rows.length})</h2>
+          <h2 className={styles.cardTitle}>All Contacts ({totalCount})</h2>
           <div className={styles.metaRow}>
             <Link
-              href="/portal/admin/contacts"
+              href={hrefFor({ q })}
               className={!categoryFilter ? styles.badge : styles.badgeMuted}
             >
               All
@@ -92,7 +83,7 @@ export default async function ContactsPage({
             {categoryOptions.map((category) => (
               <Link
                 key={category.id}
-                href={`/portal/admin/contacts?category=${category.id}`}
+                href={hrefFor({ category: category.id, q })}
                 className={categoryFilter === category.id ? styles.badge : styles.badgeMuted}
               >
                 {category.name}
@@ -102,7 +93,16 @@ export default async function ContactsPage({
         </div>
         <p className={styles.description}>Everyone in the system. Filter by category.</p>
 
-        <ContactsList contacts={rows} allCategories={categoryOptions} />
+        <ContactsSearchBox initialQuery={q} />
+
+        <ContactsList
+          key={`${categoryFilter ?? "all"}:${q}`}
+          initialContacts={rows}
+          totalCount={totalCount}
+          allCategories={categoryOptions}
+          category={categoryFilter}
+          q={q}
+        />
       </div>
     </div>
   );

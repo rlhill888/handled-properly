@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createAssignment } from "../assignments/actions";
 import { linkVendorNeedsToAssignment } from "./actions";
+import { useSave } from "@/components/portal/save/useSave";
 import ModalButton from "@/components/portal/ModalButton";
 import MultiSelectField from "@/components/portal/MultiSelectField";
 import SingleSelectField from "@/components/portal/SingleSelectField";
@@ -35,6 +36,7 @@ export default function VendorRequestedItemsList({
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+  const save = useSave();
   const [view, setView] = useState<View>("list");
   const [selecting, setSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
@@ -105,18 +107,31 @@ export default function VendorRequestedItemsList({
     });
   };
 
+  // Goes back to the list at once; the link saves in the background. If it
+  // fails and the user dismisses the popup, the selection comes back so
+  // they can try again without re-picking everything.
   const handleAssociate = () => {
     if (!assignmentId) return;
-    setError(null);
-    startTransition(async () => {
-      const result = await linkVendorNeedsToAssignment(eventId, assignmentId, Array.from(selectedIds));
-      if (result?.error) {
-        setError(result.error);
-      } else {
-        router.refresh();
-        resetToList();
+    const linkedIds = new Set(selectedIds);
+    const targetAssignmentId = assignmentId;
+    resetToList();
+    void save(
+      async () => {
+        const result = await linkVendorNeedsToAssignment(eventId, targetAssignmentId, Array.from(linkedIds));
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      {
+        key: `vendor-needs-link:${eventId}:${targetAssignmentId}`,
+        label: "Linking requested items to an assignment",
+        rollback: () => {
+          setSelecting(true);
+          setSelectedIds(linkedIds);
+          setAssignmentId(targetAssignmentId);
+          setView("associate");
+        },
       }
-    });
+    );
   };
 
   const selectedItemsCard = (
@@ -252,6 +267,7 @@ export default function VendorRequestedItemsList({
           name="assignment_id"
           label="Assignment"
           options={existingAssignments.map((a) => ({ id: a.id, label: a.title }))}
+          initialSelectedId={assignmentId}
           placeholder="Choose an assignment…"
           searchPlaceholder="Search assignments…"
           onChange={setAssignmentId}
@@ -277,11 +293,11 @@ export default function VendorRequestedItemsList({
             type="button"
             className={styles.primaryButton}
             style={{ borderRadius: 999, display: "inline-flex", alignItems: "center", gap: 8 }}
-            disabled={!assignmentId || isPending}
+            disabled={!assignmentId}
             onClick={handleAssociate}
           >
             <LinkIcon size={14} />
-            {isPending ? "Linking…" : `Link ${selectedIds.size} item${selectedIds.size === 1 ? "" : "s"}`}
+            {`Link ${selectedIds.size} item${selectedIds.size === 1 ? "" : "s"}`}
           </button>
         </div>
       </div>

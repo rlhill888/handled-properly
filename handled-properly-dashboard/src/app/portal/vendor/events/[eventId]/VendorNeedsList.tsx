@@ -1,19 +1,13 @@
 "use client";
 
-import { useOptimistic, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { addVendorNeed, removeVendorNeed } from "./actions";
 import type { VendorNeed } from "./data";
+import { errorMessageFrom, useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 type DisplayNeed = VendorNeed & { pending?: boolean };
-type OptimisticAction = { type: "add"; need: DisplayNeed } | { type: "remove"; id: string };
-
-// Auto-dismissed after a few seconds rather than requiring a click — a
-// failed add is rare and the offending item has already been pulled from
-// the list by the time this shows, so there's nothing left for the vendor
-// to act on beyond noticing it happened.
-const FAILURE_TOAST_MS = 6000;
 
 let tempIdCounter = 0;
 function nextTempId(): string {
@@ -34,18 +28,27 @@ export default function VendorNeedsList({
 }) {
   const router = useRouter();
   const [, startTransition] = useTransition();
-  const [optimisticNeeds, dispatchOptimistic] = useOptimistic<DisplayNeed[], OptimisticAction>(
-    needs,
-    (state, action) =>
-      action.type === "add" ? [...state, action.need] : state.filter((n) => n.id !== action.id)
-  );
+  const save = useSave();
+  // Adds show at once (faded until saved) and removals vanish at once. Both
+  // stay that way through a failure, until the shared popup's Dismiss puts
+  // things back — not useOptimistic, which would revert before the vendor
+  // could pick Retry.
+  const [pendingAdds, setPendingAdds] = useState<DisplayNeed[]>([]);
+  const [pendingRemovals, setPendingRemovals] = useState<string[]>([]);
+  const optimisticNeeds: DisplayNeed[] = [
+    ...needs.filter((n) => !pendingRemovals.includes(n.id)),
+    ...pendingAdds,
+  ];
   const inputRef = useRef<HTMLInputElement>(null);
   const [item, setItem] = useState("");
-  const [failures, setFailures] = useState<{ id: string; message: string }[]>([]);
 
-  const dismissFailure = (id: string) => {
-    setFailures((prev) => prev.filter((f) => f.id !== id));
-  };
+  // Refresh and drop the pending entry in one transition, so the list goes
+  // straight from optimistic to stored without a flicker.
+  const settle = (clear: () => void) =>
+    startTransition(() => {
+      router.refresh();
+      clear();
+    });
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -58,58 +61,42 @@ export default function VendorNeedsList({
     inputRef.current?.focus();
 
     const tempId = nextTempId();
-    startTransition(async () => {
-      dispatchOptimistic({ type: "add", need: { id: tempId, item: value, pending: true } });
-      const result = await addVendorNeed(eventId, value);
-      if (result?.error) {
-        const failureId = nextTempId();
-        setFailures((prev) => [...prev, { id: failureId, message: `Couldn't add "${value}": ${result.error}` }]);
-        setTimeout(() => dismissFailure(failureId), FAILURE_TOAST_MS);
-        // No router.refresh() here — once this transition settles without
-        // the base `needs` having changed, the optimistic entry above is
-        // discarded automatically, pulling the failed item back out.
-      } else {
-        router.refresh();
+    const clear = () => setPendingAdds((current) => current.filter((n) => n.id !== tempId));
+    setPendingAdds((current) => [...current, { id: tempId, item: value, pending: true }]);
+    void save(
+      async () => {
+        const result = await addVendorNeed(eventId, value);
+        if (errorMessageFrom(result) === null) settle(clear);
+        return result;
+      },
+      {
+        key: `vendor-need-add:${tempId}`,
+        label: `Adding "${value}"`,
+        rollback: () => {
+          clear();
+          // Hand the text back so it isn't lost, unless they've already
+          // started typing something else.
+          setItem((current) => (current.trim() ? current : value));
+        },
       }
-    });
+    );
   };
 
   const handleRemove = (need: DisplayNeed) => {
-    startTransition(async () => {
-      dispatchOptimistic({ type: "remove", id: need.id });
-      const result = await removeVendorNeed(need.id, eventId);
-      if (result?.error) {
-        const failureId = nextTempId();
-        setFailures((prev) => [
-          ...prev,
-          { id: failureId, message: `Couldn't remove "${need.item}": ${result.error}` },
-        ]);
-        setTimeout(() => dismissFailure(failureId), FAILURE_TOAST_MS);
-        // Same revert-on-settle behavior as add: without a router.refresh(),
-        // the base `needs` still has this item, so it reappears once the
-        // transition ends.
-      } else {
-        router.refresh();
-      }
-    });
+    const clear = () => setPendingRemovals((current) => current.filter((id) => id !== need.id));
+    setPendingRemovals((current) => [...current, need.id]);
+    void save(
+      async () => {
+        const result = await removeVendorNeed(need.id, eventId);
+        if (errorMessageFrom(result) === null) settle(clear);
+        return result;
+      },
+      { key: `vendor-need-remove:${need.id}`, label: `Removing "${need.item}"`, rollback: clear }
+    );
   };
 
   return (
     <div className={styles.form}>
-      {failures.map((failure) => (
-        <p key={failure.id} className={styles.error} style={{ display: "flex", justifyContent: "space-between", gap: 12 }}>
-          {failure.message}
-          <button
-            type="button"
-            onClick={() => dismissFailure(failure.id)}
-            aria-label="Dismiss"
-            style={{ background: "none", border: "none", cursor: "pointer", color: "inherit", font: "inherit" }}
-          >
-            ×
-          </button>
-        </p>
-      ))}
-
       {optimisticNeeds.length === 0 ? (
         <p className={styles.emptyState}>You haven&apos;t requested anything yet.</p>
       ) : (

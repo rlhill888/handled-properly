@@ -1,8 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { staffSetStatus, staffPickupAssignment } from "./actions";
+import { useStaffAssignmentSaves } from "./useStaffAssignmentSaves";
 import { isRestrictedForStaff, type StaffAssignmentData } from "./StaffAssignmentCard";
 import CommentsSection from "@/components/portal/CommentsSection";
 import CalendarIcon from "@/components/portal/CalendarIcon";
@@ -17,12 +17,14 @@ import cardStyles from "@/styles/assignments-board.module.css";
 import detailStyles from "./StaffAssignmentCard.module.css";
 
 const STATUS_OPTIONS: { value: StaffAssignmentData["status"]; label: string }[] = [
+  { value: "not_started", label: "Not Started" },
   { value: "in_progress", label: "In Progress" },
   { value: "blocked", label: "Blocked" },
   { value: "done", label: "Done" },
 ];
 
 const STATUS_DOT_COLORS: Record<StaffAssignmentData["status"], string> = {
+  not_started: "#6b7280",
   in_progress: "#92400e",
   blocked: "#b91c1c",
   done: "#0a7c2f",
@@ -35,7 +37,7 @@ const STATUS_DOT_COLORS: Record<StaffAssignmentData["status"], string> = {
 // shouldn't change there just because this page wants a roomier one.
 export default function StaffAssignmentDetail({
   eventId,
-  assignment,
+  assignment: storedAssignment,
   currentStaffId,
   isLocked,
 }: {
@@ -44,8 +46,10 @@ export default function StaffAssignmentDetail({
   currentStaffId: string | null;
   isLocked: boolean;
 }) {
-  const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  // Not save failures (those go to the shared popup) — just the "why can't
+  // I change this?" notice for a restricted assignment.
+  const [notice, setNotice] = useState<string | null>(null);
+  const { assignment, setStatus, pickUp } = useStaffAssignmentSaves(eventId, storedAssignment, currentStaffId);
 
   const doneCount = assignment.subtasks.filter((c) => c.status === "done").length;
   const hasSubtasks = assignment.subtasks.length > 0;
@@ -66,23 +70,17 @@ export default function StaffAssignmentDetail({
   const isRestricted = isRestrictedForStaff(assignment, currentStaffId);
 
   const handleStatusChange = (status: StaffAssignmentData["status"]) => {
-    setError(null);
-    startTransition(async () => {
-      const result = await staffSetStatus(eventId, assignment.id, status);
-      if (result?.error) setError(result.error);
-    });
+    setNotice(null);
+    setStatus(status);
   };
 
   const handlePickup = () => {
-    setError(null);
-    startTransition(async () => {
-      const result = await staffPickupAssignment(eventId, assignment.id);
-      if (result?.error) setError(result.error);
-    });
+    setNotice(null);
+    pickUp();
   };
 
   const showRestrictedNotice = () =>
-    setError("This assignment isn't assigned to you, so you can't change it.");
+    setNotice("This assignment isn't assigned to you, so you can't change it.");
 
   return (
     <div className={detailStyles.card}>
@@ -108,7 +106,7 @@ export default function StaffAssignmentDetail({
               value={assignment.status}
               onChange={(value) => handleStatusChange(value as StaffAssignmentData["status"])}
               placeholder="Set status…"
-              disabled={isLocked || isPending || isRestricted}
+              disabled={isLocked || isRestricted}
             />
             {isRestricted && !isLocked && (
               <button
@@ -132,7 +130,7 @@ export default function StaffAssignmentDetail({
 
       {!isLocked && canPickUp && (
         <div className={cardStyles.cardActions}>
-          <button type="button" className={styles.secondaryButton} disabled={isPending} onClick={handlePickup}>
+          <button type="button" className={styles.secondaryButton} onClick={handlePickup}>
             Pick Up
           </button>
         </div>
@@ -154,7 +152,7 @@ export default function StaffAssignmentDetail({
         )}
       </div>
 
-      {error && <p className={styles.error}>{error}</p>}
+      {notice && <p className={styles.error}>{notice}</p>}
 
       {assignment.dependsOn.length > 0 && (
         <div className={detailStyles.section}>
@@ -261,13 +259,11 @@ export default function StaffAssignmentDetail({
         </div>
       )}
 
-      <div className={detailStyles.section}>
-        <CommentsSection
-          initialComments={assignment.comments}
-          onPost={(body) => addAssignmentComment(assignment.id, body)}
-          variant="row"
-        />
-      </div>
+      <CommentsSection
+        initialComments={assignment.comments}
+        onPost={(body) => addAssignmentComment(assignment.id, body)}
+        variant="row"
+      />
     </div>
   );
 }
@@ -278,7 +274,7 @@ export default function StaffAssignmentDetail({
 // the two presentations stay fully independent.
 function DetailSubtaskAccordion({
   eventId,
-  assignment,
+  assignment: storedAssignment,
   currentStaffId,
   isLocked,
 }: {
@@ -288,18 +284,14 @@ function DetailSubtaskAccordion({
   isLocked: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
-  const [isToggling, startToggle] = useTransition();
-  const [toggleError, setToggleError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const { assignment, setStatus } = useStaffAssignmentSaves(eventId, storedAssignment, currentStaffId);
   const isBlocked = assignment.dependsOn.some((dep) => dep.status !== "done");
   const isRestricted = isRestrictedForStaff(assignment, currentStaffId);
 
   const handleToggleComplete = () => {
-    const nextStatus = assignment.status === "done" ? "in_progress" : "done";
-    setToggleError(null);
-    startToggle(async () => {
-      const result = await staffSetStatus(eventId, assignment.id, nextStatus);
-      if (result?.error) setToggleError(result.error);
-    });
+    setNotice(null);
+    setStatus(assignment.status === "done" ? "in_progress" : "done");
   };
 
   if (expanded) {
@@ -310,7 +302,7 @@ function DetailSubtaskAccordion({
         </button>
         <StaffAssignmentDetail
           eventId={eventId}
-          assignment={assignment}
+          assignment={storedAssignment}
           currentStaffId={currentStaffId}
           isLocked={isLocked}
         />
@@ -326,7 +318,7 @@ function DetailSubtaskAccordion({
             <input
               type="checkbox"
               checked={assignment.status === "done"}
-              disabled={isLocked || isToggling || isRestricted}
+              disabled={isLocked || isRestricted}
               onChange={handleToggleComplete}
               aria-label={
                 assignment.status === "done"
@@ -340,7 +332,7 @@ function DetailSubtaskAccordion({
               type="button"
               className={cardStyles.restrictedOverlay}
               onClick={() =>
-                setToggleError("This assignment isn't assigned to you, so you can't change it.")
+                setNotice("This assignment isn't assigned to you, so you can't change it.")
               }
               aria-label="This assignment isn't assigned to you"
             />
@@ -368,7 +360,7 @@ function DetailSubtaskAccordion({
           </span>
         </button>
       </div>
-      {toggleError && <p className={styles.error}>{toggleError}</p>}
+      {notice && <p className={styles.error}>{notice}</p>}
     </div>
   );
 }

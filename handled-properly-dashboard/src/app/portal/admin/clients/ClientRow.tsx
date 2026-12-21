@@ -1,9 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { updateClientRecord, inviteClient, type ActionState } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import { updateClientRecord, inviteClient } from "./actions";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 export type ClientRowData = {
@@ -22,27 +23,25 @@ export default function ClientRow({ client }: { client: ClientRowData }) {
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
-  const [state, formAction, isPending] = useActionState<ActionState, FormData>(
-    updateClientRecord,
-    null
-  );
-  const wasPending = useRef(false);
-  const [inviteError, setInviteError] = useState<string | null>(null);
-  const [isInviting, startInviteTransition] = useTransition();
-
-  useEffect(() => {
-    if (wasPending.current && !isPending && state === null) {
-      setEditing(false);
-    }
-    wasPending.current = isPending;
-  }, [isPending, state]);
+  const save = useSave();
+  // Optimistic "invited" — holds until the refreshed row (new authUserId)
+  // arrives or the user dismisses a failed invite.
+  const [invitedFrom, setInvitedFrom] = useState<ClientRowData | null>(null);
+  const invited = Boolean(client.authUserId) || invitedFrom === client;
 
   const handleInvite = () => {
-    setInviteError(null);
-    startInviteTransition(async () => {
-      const result = await inviteClient(client.clientId);
-      if (result?.error) setInviteError(result.error);
-      router.refresh();
+    setInvitedFrom(client);
+    void save(() => inviteClient(client.clientId), {
+      key: `client-invite:${client.clientId}`,
+      label: `Portal invite for ${client.name}`,
+      rollback: () => {
+      // An invite can fail AFTER the account was created (e.g. the email
+      // didn't send), so refetch rather than assume nothing changed.
+        setInvitedFrom(null);
+        router.refresh();
+      },
+    }).then((ok) => {
+      if (ok) router.refresh();
     });
   };
 
@@ -55,9 +54,9 @@ export default function ClientRow({ client }: { client: ClientRowData }) {
         aria-expanded={expanded}
       >
         <span className={styles.accordionTitle}>{client.name}</span>
-        {client.authUserId && (
+        {invited && (
           <span className={client.inviteStatus === "active" ? styles.badge : styles.badgeMuted}>
-            {client.inviteStatus}
+            {client.authUserId ? client.inviteStatus : "invited"}
           </span>
         )}
         <span
@@ -94,7 +93,6 @@ export default function ClientRow({ client }: { client: ClientRowData }) {
                   )}
                 </tbody>
               </table>
-              {inviteError && <p className={styles.error}>{inviteError}</p>}
               <div className={styles.actions}>
                 <button
                   type="button"
@@ -103,24 +101,22 @@ export default function ClientRow({ client }: { client: ClientRowData }) {
                 >
                   Edit
                 </button>
-                {!client.authUserId && (
-                  <button
-                    type="button"
-                    className={styles.secondaryButton}
-                    onClick={handleInvite}
-                    disabled={isInviting}
-                  >
-                    {isInviting ? "Inviting…" : "Invite to Portal"}
+                {!invited && (
+                  <button type="button" className={styles.secondaryButton} onClick={handleInvite}>
+                    Invite to Portal
                   </button>
                 )}
               </div>
             </>
           ) : (
-            <form action={formAction} className={styles.form}>
+            <AutosaveForm
+              action={updateClientRecord}
+              saveKey={`client:${client.clientId}`}
+              label={`Client details for ${client.name}`}
+              className={styles.form}
+            >
               <input type="hidden" name="client_id" value={client.clientId} />
               <input type="hidden" name="contact_id" value={client.contactId} />
-
-              {state?.error && <p className={styles.error}>{state.error}</p>}
 
               <div className={styles.formRow}>
                 <div className={styles.field}>
@@ -160,16 +156,17 @@ export default function ClientRow({ client }: { client: ClientRowData }) {
               </div>
 
               <div className={styles.actions}>
-                <SubmitButton pendingLabel="Saving…">Save</SubmitButton>
+                {/* Changes are already saved; this only closes the editor
+                    (AutosaveForm flushes a pending save as it unmounts). */}
                 <button
                   type="button"
                   className={styles.secondaryButton}
                   onClick={() => setEditing(false)}
                 >
-                  Cancel
+                  Done
                 </button>
               </div>
-            </form>
+            </AutosaveForm>
           )}
         </div>
       )}

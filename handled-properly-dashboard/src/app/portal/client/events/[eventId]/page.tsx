@@ -10,6 +10,7 @@ import CalendarIcon from "@/components/portal/CalendarIcon";
 import LocationIcon from "@/components/portal/LocationIcon";
 import FileIcon from "@/components/portal/FileIcon";
 import CommentIcon from "@/components/portal/CommentIcon";
+import ArrowIcon from "@/components/icons/ArrowIcon";
 import { getEventHeaderImageDataUrl } from "@/lib/data/event-header-image";
 import { formatEventDate } from "@/lib/format-event-date";
 import styles from "@/styles/admin-shared.module.css";
@@ -32,7 +33,7 @@ export default async function ClientEventDetailPage({
 
   if (!event) notFound();
 
-  const [{ data: taskRows }, { data: requests }, { data: eventVendors }] = await Promise.all([
+  const [{ data: taskRows }, { data: requests }, { data: eventVendors }, { data: rosterRows }] = await Promise.all([
     supabase
       .from("event_tasks")
       .select("id, title, description, status")
@@ -47,11 +48,21 @@ export default async function ClientEventDetailPage({
     // already limits this to this event's Vendor list — no extra filter
     // needed.
     supabase.from("event_vendors").select("contacts(id, name, email, phone)").eq("event_id", eventId),
+    // RLS (client_select_own_roster / client_select_staff_contacts) already
+    // limits this to this event's Staff roster — no extra filter needed.
+    supabase
+      .from("roster_entries")
+      .select("title, event_staff(id, contacts(id, name, email))")
+      .eq("event_id", eventId),
   ]);
 
   const vendors = (eventVendors ?? [])
     .map((row) => row.contacts)
     .filter((c): c is NonNullable<typeof c> => c !== null);
+
+  const staff = (rosterRows ?? [])
+    .filter((row) => row.event_staff?.contacts)
+    .map((row) => ({ ...row.event_staff!.contacts!, title: row.title }));
 
   const taskIds = (taskRows ?? []).map((row) => row.id);
 
@@ -157,11 +168,11 @@ export default async function ClientEventDetailPage({
                 <p className={styles.resourceCardTitle}>Event documentation</p>
                 <p className={styles.resourceCardSubtitle}>View event files and details</p>
               </div>
-              <span className={styles.resourceCardArrow} aria-hidden="true">
-                →
+              <span className={styles.resourceCardArrow}>
+                <ArrowIcon />
               </span>
             </Link>
-            <VendorContactsButton vendors={vendors} />
+            <VendorContactsButton vendors={vendors} staff={staff} />
           </div>
         </div>
 

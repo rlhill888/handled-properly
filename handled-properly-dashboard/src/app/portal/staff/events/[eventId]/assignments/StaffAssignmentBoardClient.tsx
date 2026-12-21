@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useOptimistic, useRef, useState, useTransition } from "react";
+import { useCallback, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { staffSetStatus } from "./actions";
 import StaffAssignmentCard, { isRestrictedForStaff, type StaffAssignmentData } from "./StaffAssignmentCard";
 import Modal from "@/components/portal/Modal";
+import { errorMessageFrom, useSave } from "@/components/portal/save/useSave";
 import LockIcon from "@/components/portal/LockIcon";
 import boardStyles from "@/styles/assignments-board.module.css";
 
@@ -18,6 +19,7 @@ function isBlocked(assignment: StaffAssignmentData): boolean {
 }
 
 const COLUMNS: { status: StaffAssignmentData["status"]; label: string }[] = [
+  { status: "not_started", label: "Not Started" },
   { status: "in_progress", label: "In Progress" },
   { status: "blocked", label: "Blocked" },
   { status: "done", label: "Done" },
@@ -42,10 +44,18 @@ export default function StaffAssignmentBoardClient({
   const [dragOverStatus, setDragOverStatus] = useState<StaffAssignmentData["status"] | null>(null);
   const [openAssignmentId, setOpenAssignmentId] = useState<string | null>(null);
   const [, startTransition] = useTransition();
-  const [optimisticAssignments, setOptimisticStatus] = useOptimistic(
-    assignments,
-    (state, update: { id: string; status: StaffAssignmentData["status"] }) =>
-      state.map((a) => (a.id === update.id ? { ...a, status: update.status } : a))
+  const save = useSave();
+  // A dropped card stays in its new column while it saves (and through a
+  // failure, until the popup's Dismiss puts it back). Not useOptimistic:
+  // that would snap the card back the moment the save fails, before the
+  // user has chosen Retry or Dismiss. `version` stops an older drop's
+  // settle/dismiss from clearing a newer drop of the same card.
+  const [statusOverrides, setStatusOverrides] = useState<
+    Record<string, { status: StaffAssignmentData["status"]; version: number }>
+  >({});
+  const overrideVersion = useRef(0);
+  const optimisticAssignments = assignments.map((a) =>
+    statusOverrides[a.id] ? { ...a, status: statusOverrides[a.id].status } : a
   );
 
   const columnRefs = useRef(new Map<string, HTMLDivElement>());
@@ -81,14 +91,32 @@ export default function StaffAssignmentBoardClient({
   }, []);
 
   const commitDrop = (id: string, status: StaffAssignmentData["status"]) => {
-    const assignment = assignments.find((a) => a.id === id);
+    const assignment = optimisticAssignments.find((a) => a.id === id);
     if (!assignment || assignment.status === status) return;
-    startTransition(async () => {
-      setOptimisticStatus({ id, status });
-      const result = await staffSetStatus(eventId, id, status);
-      if (result?.error) alert(result.error);
-      router.refresh();
-    });
+    const version = ++overrideVersion.current;
+    const clear = () =>
+      setStatusOverrides((current) => {
+        if (current[id]?.version !== version) return current;
+        const next = { ...current };
+        delete next[id];
+        return next;
+      });
+    setStatusOverrides((current) => ({ ...current, [id]: { status, version } }));
+    void save(
+      async () => {
+        const result = await staffSetStatus(eventId, id, status);
+        if (errorMessageFrom(result) === null) {
+          // Refresh and drop the override together, so the card goes
+          // straight from optimistic to stored without a flicker.
+          startTransition(() => {
+            router.refresh();
+            clear();
+          });
+        }
+        return result;
+      },
+      { key: `staff-assignment-status:${id}`, label: `Status of "${assignment.title}"`, rollback: clear }
+    );
   };
 
   const handlePointerDown = (assignmentId: string) => (e: React.PointerEvent<HTMLDivElement>) => {

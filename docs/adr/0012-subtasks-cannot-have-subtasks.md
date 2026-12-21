@@ -4,7 +4,7 @@ status: accepted
 
 # Subtasks are capped at one level of nesting; "Sub-assignment" is renamed to "Subtask"
 
-The term "Sub-assignment" is renamed to "Subtask" throughout the app and codebase. This is a pure vocabulary change — the underlying model is unchanged, and [`0005-sub-assignments-are-full-assignments`](./0005-sub-assignments-are-full-assignments.md) still holds: a Subtask is a full Assignment row (own Status, Tags, assignees, Pickup Setting), not a lightweight checklist item. 0005 is not rewritten — read "sub-assignment" there as the prior name for what this ADR calls a Subtask.
+The term "Sub-assignment" is renamed to "Subtask" throughout the app and codebase. This is a pure vocabulary change — the underlying model is unchanged, and [`0005-sub-assignments-are-full-assignments`](./0005-sub-assignments-are-full-assignments.md) still holds: a Subtask is a full Assignment row (own Status, assignees, Pickup Setting; Assignment Tags have since been removed entirely), not a lightweight checklist item. 0005 is not rewritten — read "sub-assignment" there as the prior name for what this ADR calls a Subtask.
 
 Alongside the rename, we're adding a structural constraint that didn't exist before: a Subtask cannot itself have Subtasks. `parent_assignment_id` may only point at a top-level Assignment (one whose own `parent_assignment_id` is null) — nesting is capped at one level below a top-level Assignment.
 

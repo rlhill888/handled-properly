@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import Modal from "@/components/portal/Modal";
+import { useSave } from "@/components/portal/save/useSave";
 import AiGeneratingOverlay from "@/components/AiGeneratingOverlay";
 import FormRenderSurface, { type RenderSurfaceField } from "@/components/FormRenderSurface";
 import { useFocusTrap } from "@/hooks/useFocusTrap";
@@ -120,6 +122,18 @@ export type FormBuilderSaveData = {
   fields: FormField[];
 };
 
+// Why this design can't be saved yet, or null if it can.
+function validateForSave(data: FormBuilderSaveData): string | null {
+  if (!data.title) return "Give the form a title before saving.";
+  const invalidSelect = data.fields.find(
+    (field) => field.type === "select" && !(field.options ?? []).some((option) => option.trim()),
+  );
+  if (invalidSelect) {
+    return `Add at least one option for "${invalidSelect.label || "Untitled question"}".`;
+  }
+  return null;
+}
+
 export default function FormBuilder({
   initialFields,
   initialTitle = "",
@@ -127,6 +141,7 @@ export default function FormBuilder({
   initialTheme,
   onSave,
   saveLabel = "Save",
+  autosave,
 }: {
   initialFields: FormField[];
   initialTitle?: string;
@@ -134,6 +149,10 @@ export default function FormBuilder({
   initialTheme?: FormTheme;
   onSave: (data: FormBuilderSaveData) => Promise<{ error?: string } | void>;
   saveLabel?: string;
+  // Editing an existing form: every change saves itself (no Save button) and
+  // failures go to the shared save-error popup under this key/label.
+  // Omitted for a new form, which is still created with one click.
+  autosave?: { key: string; label: string };
 }) {
   const [fields, setFields] = useState<FormField[]>(initialFields);
   // Spread over DEFAULT_THEME (not just `?? DEFAULT_THEME`) so a theme saved
@@ -153,6 +172,8 @@ export default function FormBuilder({
   const [addFieldError, setAddFieldError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const router = useRouter();
+  const save = useSave();
 
   const previewRef = useRef<HTMLDivElement>(null);
   const [aiOpen, setAiOpen] = useState(false);
@@ -217,29 +238,118 @@ export default function FormBuilder({
     });
   };
 
+  const currentData: FormBuilderSaveData = useMemo(
+    () => ({ title: formTitle.trim(), description: formDescription.trim(), theme, fields }),
+    [formTitle, formDescription, theme, fields],
+  );
+  const invalidReason = validateForSave(currentData);
+
   const handleSave = async () => {
-    if (!formTitle.trim()) {
-      setSaveError("Give the form a title before saving.");
-      return;
-    }
-    const invalidSelect = fields.find(
-      (field) => field.type === "select" && !(field.options ?? []).some((option) => option.trim()),
-    );
-    if (invalidSelect) {
-      setSaveError(`Add at least one option for "${invalidSelect.label || "Untitled question"}".`);
+    if (invalidReason) {
+      setSaveError(invalidReason);
       return;
     }
     setSaving(true);
     setSaveError(null);
-    const result = await onSave({
-      title: formTitle.trim(),
-      description: formDescription.trim(),
-      theme,
-      fields,
-    });
+    const result = await onSave(currentData);
     setSaving(false);
     if (result?.error) setSaveError(result.error);
   };
+
+  // --- Autosave (edit mode) ---------------------------------------------
+  // Saves ~800ms after the last change, one save at a time (a change made
+  // mid-save queues one follow-up with the latest data). An invalid design
+  // (no title, a dropdown with no options) just waits, with a note, rather
+  // than raising the error popup while the admin is still working on it.
+  const currentJson = JSON.stringify(currentData);
+  const [savedJson, setSavedJson] = useState(currentJson);
+  const [savedOnce, setSavedOnce] = useState(false);
+  const lastSavedData = useRef(currentData);
+  const latestData = useRef(currentData);
+  const autosaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autosaveInFlight = useRef(false);
+  const autosaveQueued = useRef(false);
+  const savedJsonRef = useRef(currentJson);
+
+  const runAutosave = async () => {
+    if (!autosave) return;
+    if (autosaveTimer.current) {
+      clearTimeout(autosaveTimer.current);
+      autosaveTimer.current = null;
+    }
+    if (autosaveInFlight.current) {
+      autosaveQueued.current = true;
+      return;
+    }
+    autosaveInFlight.current = true;
+    setSaving(true);
+    try {
+      do {
+        autosaveQueued.current = false;
+        const data = latestData.current;
+        const json = JSON.stringify(data);
+        if (json === savedJsonRef.current || validateForSave(data)) continue;
+        const ok = await save(() => onSave(data), {
+          key: autosave.key,
+          label: autosave.label,
+          rollback: () => {
+            // Back to the last design that actually saved.
+            const saved = lastSavedData.current;
+            setFormTitle(saved.title);
+            setFormDescription(saved.description);
+            setTheme(saved.theme);
+            setFields(saved.fields);
+            router.refresh();
+          },
+        });
+        if (ok) {
+          savedJsonRef.current = json;
+          lastSavedData.current = data;
+          setSavedJson(json);
+          setSavedOnce(true);
+        }
+      } while (autosaveQueued.current);
+    } finally {
+      autosaveInFlight.current = false;
+      setSaving(false);
+    }
+  };
+  const runAutosaveRef = useRef(runAutosave);
+
+  useEffect(() => {
+    runAutosaveRef.current = runAutosave;
+    latestData.current = currentData;
+  });
+
+  // Keyed on the serialized design, so unrelated re-renders (switching
+  // tabs, hovering) don't keep pushing the save back.
+  useEffect(() => {
+    if (!autosave || currentJson === savedJsonRef.current) return;
+    if (autosaveTimer.current) clearTimeout(autosaveTimer.current);
+    autosaveTimer.current = setTimeout(() => void runAutosaveRef.current(), 800);
+  }, [autosave, currentJson]);
+
+  // Leaving the page with a change still waiting on its timer: send it now.
+  useEffect(() => {
+    return () => {
+      if (autosaveTimer.current) {
+        clearTimeout(autosaveTimer.current);
+        autosaveTimer.current = null;
+        void runAutosaveRef.current();
+      }
+    };
+  }, []);
+
+  const isDirty = currentJson !== savedJson;
+  const autosaveStatus = !autosave
+    ? null
+    : isDirty && invalidReason
+      ? `Not saved — ${invalidReason}`
+      : saving || isDirty
+        ? "Saving…"
+        : savedOnce
+          ? "All changes saved"
+          : null;
 
   const handleAddField = (e: React.FormEvent) => {
     e.preventDefault();
@@ -297,7 +407,21 @@ export default function FormBuilder({
     handleUpdateSelectedField({ options });
   };
 
+  // With autosave, removing a question that's already saved deletes it (and
+  // every answer submitted to it — form answers cascade off form_fields)
+  // within a second, with no Save step to back out of. Ask first.
+  const confirmDroppingSavedFields = (remainingIds: Set<string>): boolean => {
+    if (!autosave) return true;
+    const dropped = lastSavedData.current.fields.filter((field) => !remainingIds.has(field.id));
+    if (dropped.length === 0) return true;
+    const names = dropped.map((field) => `"${field.label || "Untitled question"}"`).join(", ");
+    return confirm(
+      `This permanently deletes ${dropped.length === 1 ? "the question" : "the questions"} ${names} and any answers already submitted to ${dropped.length === 1 ? "it" : "them"}. Continue?`,
+    );
+  };
+
   const handleRemoveField = (id: string) => {
+    if (!confirmDroppingSavedFields(new Set(fields.filter((field) => field.id !== id).map((field) => field.id)))) return;
     setFields((current) => current.filter((field) => field.id !== id));
     setSelectedId((current) => (current === id ? null : current));
   };
@@ -326,7 +450,21 @@ export default function FormBuilder({
     reader.readAsDataURL(file);
   };
 
-  const applyAiDesign = (design: AiFormDesign) => {
+  const applyAiDesign = (design: AiFormDesign): boolean => {
+    // When editing an existing form, keep a field's original id if a
+    // returned field has the same label — otherwise an unrelated field-id
+    // swap on an unchanged question would sever its link to any answers
+    // already submitted for it (see the id-stability comment in actions.ts).
+    // A field is only matched once, so duplicate labels don't collide.
+    const idByLabel = new Map(fields.map((field) => [field.label.trim().toLowerCase(), field.id]));
+    const nextFields = design.fields.map((field) => {
+      const key = field.label.trim().toLowerCase();
+      const reusedId = idByLabel.get(key);
+      if (reusedId) idByLabel.delete(key);
+      return { ...field, id: reusedId ?? crypto.randomUUID() };
+    });
+    if (!confirmDroppingSavedFields(new Set(nextFields.map((field) => field.id)))) return false;
+
     setFormTitle(design.title);
     setFormDescription(design.description);
     // backgroundImage is only ever set by the server (a verified web-search
@@ -346,25 +484,11 @@ export default function FormBuilder({
             ? null
             : current.backgroundImage,
     }));
-    setFields((current) => {
-      // When editing an existing form, keep a field's original id if a
-      // returned field has the same label — otherwise an unrelated field-id
-      // swap on an unchanged question would sever its link to any answers
-      // already submitted for it (see the id-stability comment in actions.ts).
-      // A field is only matched once, so duplicate labels don't collide.
-      const idByLabel = new Map(
-        current.map((field) => [field.label.trim().toLowerCase(), field.id]),
-      );
-      return design.fields.map((field) => {
-        const key = field.label.trim().toLowerCase();
-        const reusedId = idByLabel.get(key);
-        if (reusedId) idByLabel.delete(key);
-        return { ...field, id: reusedId ?? crypto.randomUUID() };
-      });
-    });
+    setFields(nextFields);
     setSelectedId(null);
     setViewMode("preview");
     setFullScreenPreviewOpen(false);
+    return true;
   };
 
   const handleGenerateWithAI = async () => {
@@ -382,7 +506,11 @@ export default function FormBuilder({
       return;
     }
 
-    applyAiDesign(genResult);
+    if (!applyAiDesign(genResult)) {
+      // Declined: keep the prompt open so they can rephrase.
+      setAiStage("idle");
+      return;
+    }
 
     setAiStage("idle");
     setAiOpen(false);
@@ -1140,17 +1268,31 @@ export default function FormBuilder({
         </div>
       )}
 
-      <div className={styles.saveBar}>
-        {saveError && <span className={styles.saveError}>{saveError}</span>}
-        <button
-          type="button"
-          className={styles.saveButton}
-          onClick={handleSave}
-          disabled={saving}
-        >
-          {saving ? "Saving…" : saveLabel}
-        </button>
-      </div>
+      {autosave ? (
+        autosaveStatus && (
+          <div className={styles.saveBar}>
+            <span
+              className={invalidReason && isDirty ? styles.saveError : styles.saveStatus}
+              role="status"
+              aria-live="polite"
+            >
+              {autosaveStatus}
+            </span>
+          </div>
+        )
+      ) : (
+        <div className={styles.saveBar}>
+          {saveError && <span className={styles.saveError}>{saveError}</span>}
+          <button
+            type="button"
+            className={styles.saveButton}
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? "Saving…" : saveLabel}
+          </button>
+        </div>
+      )}
 
       <div ref={aiRegionRef} tabIndex={-1}>
         <Modal

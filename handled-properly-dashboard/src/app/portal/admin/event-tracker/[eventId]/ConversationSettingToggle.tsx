@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { setStaffCanStartConversations } from "../actions";
+import { useSave } from "@/components/portal/save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 
 export default function ConversationSettingToggle({
@@ -13,13 +14,15 @@ export default function ConversationSettingToggle({
   initialAllowed: boolean;
   disabled: boolean;
 }) {
+  const save = useSave();
   const [allowed, setAllowed] = useState(initialAllowed);
-  const [isPending, startTransition] = useTransition();
 
   const handleChange = (checked: boolean) => {
     setAllowed(checked);
-    startTransition(() => {
-      setStaffCanStartConversations(eventId, checked);
+    void save(() => setStaffCanStartConversations(eventId, checked), {
+      key: `staff-conversations:${eventId}`,
+      label: "Staff conversation setting",
+      rollback: () => setAllowed(!checked),
     });
   };
 
@@ -28,7 +31,7 @@ export default function ConversationSettingToggle({
       <input
         type="checkbox"
         checked={allowed}
-        disabled={disabled || isPending}
+        disabled={disabled}
         onChange={(e) => handleChange(e.target.checked)}
       />
       Staff can start conversations for this event

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef, useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   upsertVendorEventDetails,
@@ -8,9 +8,10 @@ import {
   revokeVendorAccess,
   restoreVendorAccess,
   removeVendorLocationPhoto,
-  type ActionState,
 } from "./actions";
-import SubmitButton from "@/components/portal/SubmitButton";
+import AutosaveForm from "@/components/portal/save/AutosaveForm";
+import { useSave } from "@/components/portal/save/useSave";
+import { useOptimisticValue } from "../useOptimisticValue";
 import type { VendorEventDetailData } from "./data";
 import styles from "@/styles/admin-shared.module.css";
 
@@ -34,55 +35,53 @@ export default function VendorDetailRow({
   const router = useRouter();
   const [expanded, setExpanded] = useState(false);
   const [editing, setEditing] = useState(false);
+  const save = useSave();
   const boundUpsert = upsertVendorEventDetails.bind(null, eventId, vendor.contactId);
-  const [state, formAction, isPending] = useActionState<ActionState, FormData>(boundUpsert, null);
-  const wasPending = useRef(false);
-  const [actionError, setActionError] = useState<string | null>(null);
-  const [isBusy, startTransition] = useTransition();
+  const [inviteStatus, setShownInviteStatus, clearShownInviteStatus] = useOptimisticValue(vendor.inviteStatus);
+  const [photoRemoved, setPhotoRemoved] = useState(false);
 
-  useEffect(() => {
-    if (wasPending.current && !isPending && state === null) {
-      setEditing(false);
-    }
-    wasPending.current = isPending;
-  }, [isPending, state]);
+  const runSave = (fn: () => Promise<{ error?: string }>, key: string, label: string, rollback: () => void) =>
+    void save(
+      async () => {
+        const result = await fn();
+        if (!result?.error) router.refresh();
+        return result;
+      },
+      { key: `${key}:${eventId}:${vendor.contactId}`, label, rollback }
+    );
 
   const handleInvite = () => {
-    setActionError(null);
-    startTransition(async () => {
-      const result = await inviteVendor(eventId, vendor.contactId);
-      if (result?.error) setActionError(result.error);
+    setShownInviteStatus("invited");
+    // An invite can fail AFTER the access record was created (e.g. the email
+    // didn't send), so Dismiss refetches rather than assume nothing changed.
+    runSave(() => inviteVendor(eventId, vendor.contactId), "vendor-invite", "Vendor Portal invite", () => {
+      clearShownInviteStatus();
       router.refresh();
     });
   };
 
   const handleRevoke = () => {
-    if (!vendor.vendorId) return;
-    setActionError(null);
-    startTransition(async () => {
-      const result = await revokeVendorAccess(vendor.vendorId!, eventId);
-      if (result?.error) setActionError(result.error);
-      router.refresh();
-    });
+    const vendorId = vendor.vendorId;
+    if (!vendorId) return;
+    setShownInviteStatus("revoked");
+    runSave(() => revokeVendorAccess(vendorId, eventId), "vendor-access", "Revoking vendor access", clearShownInviteStatus);
   };
 
   const handleRestore = () => {
-    if (!vendor.vendorId) return;
-    setActionError(null);
-    startTransition(async () => {
-      const result = await restoreVendorAccess(vendor.vendorId!, eventId);
-      if (result?.error) setActionError(result.error);
-      router.refresh();
-    });
+    const vendorId = vendor.vendorId;
+    if (!vendorId) return;
+    setShownInviteStatus("active");
+    runSave(() => restoreVendorAccess(vendorId, eventId), "vendor-access", "Restoring vendor access", clearShownInviteStatus);
   };
 
   const handleRemovePhoto = () => {
-    setActionError(null);
-    startTransition(async () => {
-      const result = await removeVendorLocationPhoto(eventId, vendor.contactId);
-      if (result?.error) setActionError(result.error);
-      router.refresh();
-    });
+    setPhotoRemoved(true);
+    runSave(
+      () => removeVendorLocationPhoto(eventId, vendor.contactId),
+      "vendor-photo",
+      "Removing the setup photo",
+      () => setPhotoRemoved(false)
+    );
   };
 
   const hasDetails = Boolean(vendor.arrivalTime);
@@ -107,9 +106,9 @@ export default function VendorDetailRow({
               {vendor.needs.length} item{vendor.needs.length === 1 ? "" : "s"} requested
             </span>
           )}
-          {vendor.inviteStatus && (
-            <span className={vendor.inviteStatus === "active" ? styles.badge : styles.badgeMuted}>
-              {vendor.inviteStatus}
+          {inviteStatus && (
+            <span className={inviteStatus === "active" ? styles.badge : styles.badgeMuted}>
+              {inviteStatus}
             </span>
           )}
           <span
@@ -147,7 +146,7 @@ export default function VendorDetailRow({
                       </td>
                     </tr>
                   )}
-                  {vendor.locationPhotoUrl && (
+                  {vendor.locationPhotoUrl && !photoRemoved && (
                     <tr>
                       <td>Setup photo</td>
                       <td>
@@ -156,7 +155,7 @@ export default function VendorDetailRow({
                           alt="Where this vendor should set up"
                           style={{ maxWidth: 240, borderRadius: 4, display: "block", marginBottom: 8 }}
                         />
-                        <button type="button" className={styles.secondaryButton} onClick={handleRemovePhoto} disabled={isBusy}>
+                        <button type="button" className={styles.secondaryButton} onClick={handleRemovePhoto}>
                           Remove photo
                         </button>
                       </td>
@@ -194,37 +193,33 @@ export default function VendorDetailRow({
                   )}
                 </tbody>
               </table>
-              {actionError && <p className={styles.error}>{actionError}</p>}
               <div className={styles.actions}>
                 <button type="button" className={styles.secondaryButton} onClick={() => setEditing(true)}>
                   Edit Details
                 </button>
-                {!vendor.inviteStatus && (
+                {!inviteStatus && (
                   <button
                     type="button"
                     className={styles.secondaryButton}
                     onClick={handleInvite}
-                    disabled={isBusy}
                   >
-                    {isBusy ? "Inviting…" : "Invite to Vendor Portal"}
+                    Invite to Vendor Portal
                   </button>
                 )}
-                {vendor.inviteStatus === "revoked" && (
+                {inviteStatus === "revoked" && (
                   <button
                     type="button"
                     className={styles.secondaryButton}
                     onClick={handleRestore}
-                    disabled={isBusy}
                   >
-                    {isBusy ? "Restoring…" : "Restore Access"}
+                    Restore Access
                   </button>
                 )}
-                {(vendor.inviteStatus === "active" || vendor.inviteStatus === "invited") && (
+                {(inviteStatus === "active" || inviteStatus === "invited") && (
                   <button
                     type="button"
                     className={styles.dangerButton}
                     onClick={handleRevoke}
-                    disabled={isBusy}
                   >
                     Revoke Access
                   </button>
@@ -232,8 +227,12 @@ export default function VendorDetailRow({
               </div>
             </>
           ) : (
-            <form action={formAction} className={styles.form}>
-              {state?.error && <p className={styles.error}>{state.error}</p>}
+            <AutosaveForm
+              action={boundUpsert}
+              saveKey={`vendor-details:${eventId}:${vendor.contactId}`}
+              label={`${vendor.name}'s event details`}
+              className={styles.form}
+            >
 
               <div className={styles.formRow}>
                 <div className={styles.field}>
@@ -299,7 +298,10 @@ export default function VendorDetailRow({
 
               <div className={styles.field}>
                 <label className={styles.label}>
-                  Admin notes <span className={styles.optional}>(private — the vendor never sees this)</span>
+                  Admin notes{" "}
+                  <span className={styles.optional}>
+                    (the vendor never sees this, but this event&apos;s staff can)
+                  </span>
                 </label>
                 <textarea name="admin_notes" defaultValue={vendor.adminNotes ?? ""} className={styles.textarea} />
               </div>
@@ -316,12 +318,12 @@ export default function VendorDetailRow({
               </div>
 
               <div className={styles.actions}>
-                <SubmitButton pendingLabel="Saving…">Save</SubmitButton>
+                {/* Changes save as you make them — this only closes the editor. */}
                 <button type="button" className={styles.secondaryButton} onClick={() => setEditing(false)}>
-                  Cancel
+                  Done
                 </button>
               </div>
-            </form>
+            </AutosaveForm>
           )}
         </div>
       )}

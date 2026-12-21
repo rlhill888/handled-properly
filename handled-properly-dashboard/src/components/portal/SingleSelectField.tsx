@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useAutosaveNotify } from "./save/AutosaveForm";
 import SelectDropdown, { type SelectDropdownOption } from "./SelectDropdown";
 import styles from "@/styles/admin-shared.module.css";
 
@@ -31,6 +32,18 @@ export default function SingleSelectField({
 }) {
   const [selectedId, setSelectedId] = useState(initialSelectedId);
   const selectedOption = options.find((o) => o.id === selectedId);
+
+  // Inside an AutosaveForm, tell it the hidden inputs changed (after they've
+  // re-rendered — hence an effect rather than the click handler).
+  const notifyAutosave = useAutosaveNotify();
+  const isFirstRender = useRef(true);
+  useEffect(() => {
+    if (isFirstRender.current) {
+      isFirstRender.current = false;
+      return;
+    }
+    notifyAutosave("now");
+  }, [selectedId, notifyAutosave]);
 
   const select = (id: string) => {
     setSelectedId(id);

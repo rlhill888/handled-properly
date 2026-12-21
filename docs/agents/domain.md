@@ -21,6 +21,7 @@ This repo is single-context:
 ├── docs/
 │   ├── adr/
 │   ├── agents/
+│   ├── architecture.md
 │   └── domain-model.md
 └── handled-properly-dashboard/   ← the Next.js app
 ```

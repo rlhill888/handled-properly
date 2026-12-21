@@ -1,36 +1,58 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# handled-properly-dashboard
 
-## Getting Started
+The Next.js app behind Handled Properly: the public marketing site plus the role-based portal (Admin, Event Staff, Client, Vendor). Architecture overview: [`../docs/architecture.md`](../docs/architecture.md).
 
-First, run the development server:
+## Requirements
+
+- Node.js + npm
+- Docker (for the local Supabase stack via the `supabase` CLI, installed as a dev dependency)
+- For sending email: AWS credentials with SES access and a verified sender address
+- For AI features: an Anthropic API key
+
+## Getting started
 
 ```bash
+npm install
+npx supabase start                # local Postgres/Auth/Storage; API on http://127.0.0.1:54331
+cp .env.local.example .env.local  # fill PUBLISHABLE_KEY / SECRET_KEY from `npx supabase status`
+node scripts/seed-local-admin.mjs <email> <password>
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open <http://127.0.0.1:3000> (use `127.0.0.1`, not `localhost`: local Supabase Auth's `site_url` is set to it), then sign in at `/portal/signin`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> `supabase/seed.sql` is currently out of date: it inserts into the dropped `event_series` table, so `npx supabase db reset` fails until it's fixed. See the known issues in [`docs/architecture.md`](../docs/architecture.md#local-development).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Environment variables
 
-## Learn More
+See [`.env.local.example`](./.env.local.example) for the full annotated list:
 
-To learn more about Next.js, take a look at the following resources:
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SITE_URL` | App's public URL; used in invite links (must be in Supabase's redirect allow-list) |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Supabase project URL and publishable key (`sb_publishable_...`) |
+| `SUPABASE_SECRET_KEY` | Secret key (`sb_secret_...`). Server-only; bypasses RLS for invites, public forms, and site content |
+| `AWS_REGION`, `AWS_PROFILE`, `SES_FROM_EMAIL` | AWS SES for all outbound email |
+| `ANTHROPIC_API_KEY` | AI features (application summaries, form design, email button mapping) |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Command | What it does |
+| --- | --- |
+| `npm run dev` | Dev server |
+| `npm run build` / `npm start` | Production build / serve |
+| `npm run lint` | ESLint |
+| `node scripts/seed-local-admin.mjs <email> <password>` | Create an admin login on the local stack (refuses non-local URLs) |
+| `node scripts/seed-hosted-admin.mjs <email> <password>` | Same, against the hosted project (refuses local URLs) |
+| `python3 scripts/import_contacts.py --csv <file>` | One-off import of a mailing-list CSV into Contacts/Categories |
 
-## Deploy on Vercel
+## Database
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Schema, RLS policies, RPCs, and storage buckets are all in `supabase/migrations/`. After adding a migration, regenerate `src/lib/supabase/database.types.ts`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npx supabase gen types typescript > src/lib/supabase/database.types.ts           # from the local stack (the CLI v3 default)
+npx supabase gen types typescript --remote > src/lib/supabase/database.types.ts  # from the hosted project (needs `supabase login`)
+```
+
+This is Next.js 16. Middleware is called Proxy and lives in `src/proxy.ts` (session refresh in `src/lib/supabase/proxy.ts`), and some APIs differ from older versions; see [`AGENTS.md`](./AGENTS.md).

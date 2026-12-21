@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { setVendorNeedsDueDate } from "../../actions";
+import { useSave } from "@/components/portal/save/useSave";
 import CalendarIcon from "@/components/portal/CalendarIcon";
 import ClockIcon from "@/components/portal/ClockIcon";
 import InfoIcon from "@/components/portal/InfoIcon";
@@ -26,6 +27,14 @@ function toTimeValue(iso: string | null): string {
 // there's no shared "input with icon" primitive elsewhere in this app, so
 // it's built inline here rather than as a new admin-shared.module.css class
 // used by exactly one caller.
+function toIso(date: string, time: string): string | null {
+  return date ? new Date(`${date}T${time || "00:00"}`).toISOString() : null;
+}
+
+// Native date/time inputs fire a change per edited segment (typing the
+// hour, then the minutes) — wait this long after the last one before saving.
+const SAVE_DELAY_MS = 500;
+
 function IconInput({
   icon,
   ...inputProps
@@ -58,32 +67,72 @@ export default function VendorNeedsDeadlineControl({
   initialDueDate: string | null;
 }) {
   const router = useRouter();
+  const save = useSave();
   const [expanded, setExpanded] = useState(false);
   const [date, setDate] = useState(toDateValue(initialDueDate));
   const [time, setTime] = useState(toTimeValue(initialDueDate));
-  const [isPending, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
+  const lastSaved = useRef({ date: toDateValue(initialDueDate), time: toTimeValue(initialDueDate) });
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Saves run one after another so a slow earlier save can't land after,
+  // and overwrite, a later one.
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const save = () => {
-    setError(null);
-    startTransition(async () => {
-      const iso = date ? new Date(`${date}T${time || "00:00"}`).toISOString() : null;
-      const result = await setVendorNeedsDueDate(eventId, iso);
-      if (result?.error) setError(result.error);
-      router.refresh();
-    });
+  useEffect(() => () => {
+    if (timer.current) clearTimeout(timer.current);
+  }, []);
+
+  const persist = (nextDate: string, nextTime: string) => {
+    if (nextDate === lastSaved.current.date && nextTime === lastSaved.current.time) return;
+    const previous = lastSaved.current;
+    lastSaved.current = { date: nextDate, time: nextTime };
+    queue.current = queue.current.then(() =>
+      save(
+        async () => {
+          const result = await setVendorNeedsDueDate(eventId, toIso(nextDate, nextTime));
+          if (!result?.error) router.refresh();
+          return result;
+        },
+        {
+          key: `vendor-needs-deadline:${eventId}`,
+          label: "Item request deadline",
+          rollback: () => {
+            lastSaved.current = previous;
+            setDate(previous.date);
+            setTime(previous.time);
+          },
+        }
+      )
+    );
+  };
+
+  const scheduleSave = (nextDate: string, nextTime: string) => {
+    if (timer.current) clearTimeout(timer.current);
+    // No date yet = nothing to save (a time alone isn't a deadline).
+    if (!nextDate) return;
+    timer.current = setTimeout(() => {
+      timer.current = null;
+      persist(nextDate, nextTime);
+    }, SAVE_DELAY_MS);
+  };
+
+  // Leaving the field saves right away instead of waiting out the delay.
+  const flush = () => {
+    if (!timer.current) return;
+    clearTimeout(timer.current);
+    timer.current = null;
+    if (date) persist(date, time);
   };
 
   const clear = () => {
-    setError(null);
-    startTransition(async () => {
-      const result = await setVendorNeedsDueDate(eventId, null);
-      if (result?.error) setError(result.error);
-      setDate("");
-      setTime("");
-      router.refresh();
-    });
+    if (timer.current) clearTimeout(timer.current);
+    setDate("");
+    setTime("");
+    persist("", "");
   };
+
+  // What's on screen, not what's stored — the info line and Clear button
+  // follow your edits immediately.
+  const shownIso = toIso(date, time);
 
   return (
     <div className={styles.accordionItem} style={{ marginBottom: 16 }}>
@@ -122,24 +171,27 @@ export default function VendorNeedsDeadlineControl({
               icon={<CalendarIcon size={14} />}
               type="date"
               value={date}
-              onChange={(e) => setDate(e.target.value)}
+              onChange={(e) => {
+                setDate(e.target.value);
+                scheduleSave(e.target.value, time);
+              }}
+              onBlur={flush}
             />
             <IconInput
               icon={<ClockIcon size={14} />}
               type="time"
               value={time}
-              onChange={(e) => setTime(e.target.value)}
+              onChange={(e) => {
+                setTime(e.target.value);
+                scheduleSave(date, e.target.value);
+              }}
+              onBlur={flush}
             />
-            <button type="button" className={styles.primaryButton} onClick={save} disabled={isPending || !date}>
-              {isPending ? "Saving…" : "Save deadline"}
-            </button>
           </div>
 
-          {error && <p className={styles.error}>{error}</p>}
-
-          {initialDueDate && (
+          {shownIso && (
             <div className={styles.actions}>
-              <button type="button" className={styles.secondaryButton} onClick={clear} disabled={isPending}>
+              <button type="button" className={styles.secondaryButton} onClick={clear}>
                 Clear deadline
               </button>
             </div>
@@ -148,8 +200,8 @@ export default function VendorNeedsDeadlineControl({
           <div style={{ display: "flex", alignItems: "center", gap: 8, color: "var(--muted)" }}>
             <InfoIcon size={14} />
             <p className={styles.description} style={{ margin: 0 }}>
-              {initialDueDate
-                ? `Vendors can no longer add items to their list after ${new Date(initialDueDate).toLocaleString()}.`
+              {shownIso
+                ? `Vendors can no longer add items to their list after ${new Date(shownIso).toLocaleString()}.`
                 : "No deadline set — vendors can add items at any time."}
             </p>
           </div>

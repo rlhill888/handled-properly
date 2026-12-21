@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { sendMessage } from "@/lib/actions/conversations";
+import { useSave } from "./save/useSave";
 import styles from "@/styles/admin-shared.module.css";
 import chatStyles from "./ChatView.module.css";
 
@@ -26,9 +27,13 @@ export default function ChatView({
   participantNames: Record<string, string>;
 }) {
   const [messages, setMessages] = useState<ChatMessage[]>(initialMessages);
+  // Sent-but-not-yet-confirmed messages, shown at once as "Sending…". The
+  // real row arrives over the realtime channel; the pending copy goes away
+  // once the save succeeds (or on Dismiss, which puts the text back).
+  const [pending, setPending] = useState<{ tempId: string; body: string }[]>([]);
   const [draft, setDraft] = useState("");
-  const [sending, setSending] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const nextTempId = useRef(0);
+  const save = useSave();
   const bottomRef = useRef<HTMLDivElement>(null);
   const seenIds = useRef(new Set(initialMessages.map((m) => m.id)));
 
@@ -77,26 +82,37 @@ export default function ChatView({
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-  }, [messages.length]);
+  }, [messages.length, pending.length]);
 
-  const handleSend = async (e: React.FormEvent) => {
+  const handleSend = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!draft.trim()) return;
-    setSending(true);
-    setError(null);
-    const result = await sendMessage(conversationId, basePath, draft);
-    setSending(false);
-    if (result?.error) {
-      setError(result.error);
-      return;
-    }
+    const body = draft;
+    if (!body.trim()) return;
+    const tempId = `pending-${nextTempId.current++}`;
+    setPending((current) => [...current, { tempId, body }]);
     setDraft("");
+
+    void save(
+      async () => {
+        const result = await sendMessage(conversationId, basePath, body);
+        if (!result?.error) setPending((current) => current.filter((p) => p.tempId !== tempId));
+        return result;
+      },
+      {
+        key: `message:${tempId}`,
+        label: "Message",
+        rollback: () => {
+          setPending((current) => current.filter((p) => p.tempId !== tempId));
+          setDraft((current) => (current.trim() ? `${body} ${current}` : body));
+        },
+      }
+    );
   };
 
   return (
     <div className={chatStyles.chat}>
       <div className={chatStyles.messageList}>
-        {messages.length === 0 && <p className={styles.emptyState}>No messages yet.</p>}
+        {messages.length === 0 && pending.length === 0 && <p className={styles.emptyState}>No messages yet.</p>}
         {messages.map((message) => (
           <div key={message.id} className={chatStyles.message}>
             <div className={chatStyles.messageMeta}>
@@ -110,10 +126,17 @@ export default function ChatView({
             <p className={chatStyles.messageBody}>{message.body}</p>
           </div>
         ))}
+        {pending.map((message) => (
+          <div key={message.tempId} className={chatStyles.message}>
+            <div className={chatStyles.messageMeta}>
+              <span className={styles.badgeMuted}>You</span>
+              <span className={chatStyles.messageTime}>Sending…</span>
+            </div>
+            <p className={chatStyles.messageBody}>{message.body}</p>
+          </div>
+        ))}
         <div ref={bottomRef} />
       </div>
-
-      {error && <p className={styles.error}>{error}</p>}
 
       <form onSubmit={handleSend} className={chatStyles.composer}>
         <input
@@ -121,9 +144,8 @@ export default function ChatView({
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           placeholder="Type a message…"
-          disabled={sending}
         />
-        <button type="submit" className={styles.primaryButton} disabled={sending || !draft.trim()}>
+        <button type="submit" className={styles.primaryButton} disabled={!draft.trim()}>
           Send
         </button>
       </form>
