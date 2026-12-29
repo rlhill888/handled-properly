@@ -13,11 +13,11 @@ const PHOTO_ALT = "Anthony Serrano at work";
 const PHOTO_SIZE = { width: 1600, height: 1200 };
 
 // Short "about" section directly under Hero on the landing page: a photo,
-// a bold statement (grey around a black "turning bold ideas"), then two
-// short lines that step down in size and darkness, and a Start Planning
-// button. Photo on top on mobile, on the left on desktop. White,
-// starting the light/dark alternation down the mobile page (black Featured
-// Events, white "Every detail" card, black Trusted By).
+// Anthony's name and roles as the big title, a small one-sentence summary
+// of his background, and a Start Planning button. Photo on top on mobile, on the
+// left on desktop. White, starting the light/dark alternation down the
+// mobile page (black Featured Events, white "Every detail" card, black
+// Trusted By).
 export default function AboutIntro() {
   return (
     <section className={styles.section} aria-labelledby="about-intro-heading">
@@ -59,16 +59,27 @@ export default function AboutIntro() {
           </div>
 
           <div className={styles.copy}>
-            <h2 id="about-intro-heading" className={styles.headline}>
-              <span className={styles.headlineMuted}>7+ years</span> turning bold ideas{" "}
-              <span className={styles.headlineMuted}>into unforgettable events.</span>
-            </h2>
-            <div className={styles.lines}>
-              <p className={styles.lineMedium}>From concept to completion.</p>
-              <p className={styles.lineSmall}>
-                New York Fashion Week · Swim Week · Weddings · Pop-ups · Private dinners
+            {/* The section's title: the name, then the three roles a little
+                smaller, stepping from black to grey down the stack. The
+                spaces between the role spans keep them separate words for
+                screen readers; on screen each is its own line. */}
+            <div className={styles.byline}>
+              <h2 id="about-intro-heading" className={styles.name}>
+                Anthony Serrano
+              </h2>
+              <p className={styles.roles}>
+                <span className={styles.role}>Event Producer</span>{" "}
+                <span className={styles.role}>Creative Director</span>{" "}
+                <span className={styles.role}>Event Planner</span>
               </p>
             </div>
+            {/* A one-sentence summary of Anthony's bio. The no-break space
+                keeps "New York" together, never split as "New / York". */}
+            <p className={styles.experience}>
+              <span className={styles.experienceYears}>7+ years</span> producing everything from
+              New{"\u00a0"}York Fashion Week to private dinners, for brands like Verizon, Nike and
+              Maxim.
+            </p>
             <a href="/get-started" className={styles.cta}>
               <span className={styles.ctaSheen} aria-hidden="true" />
               Start planning with me today

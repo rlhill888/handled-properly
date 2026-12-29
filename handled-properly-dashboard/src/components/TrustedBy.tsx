@@ -1,5 +1,6 @@
 import { type CSSProperties } from "react";
 import ScrollReveal from "@/components/ScrollReveal";
+import Sparkles from "@/components/Sparkles";
 import styles from "./TrustedBy.module.css";
 import type { TrustedPartner } from "@/lib/data/site-content";
 
@@ -21,6 +22,9 @@ export default function TrustedBy({ partners }: { partners: TrustedPartner[] }) 
 
   return (
     <section className={styles.section}>
+      {/* Black on phones only, so the glow and sparkles are too. */}
+      <Sparkles mobileOnly />
+
       <ScrollReveal className={styles.label}>
         <span>
           TRUSTED BY

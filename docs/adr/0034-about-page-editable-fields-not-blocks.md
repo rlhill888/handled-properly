@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: superseded by ADR-0036
 ---
+
+> **Superseded by [`0036`](./0036-site-pages-built-with-puck.md)**: `/about` is no longer hand-coded JSX with fixed fields. It's a Site Page built in the page editor (Puck) from these same sections, with its content copied over from the tables described here. The reasoning below is kept for history.
 
 > **Note**: The five-piece structure described below (hero, story, differentiators, testimonial, CTA) grew into seven named sections plus the CTA, and testimonial was dropped — see [`0035`](./0035-about-page-seven-sections.md). `site_about_differentiators` from this ADR is now `site_about_values`. The reasoning below for *why* `/about` is admin-editable via its own fields (not Content Blocks, not `/about-and-connect`'s table) still holds.
 

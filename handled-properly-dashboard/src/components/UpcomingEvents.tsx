@@ -1,6 +1,6 @@
 import EventSlider from "@/components/EventSlider";
-import LineArt from "@/components/LineArt";
 import PinIcon from "@/components/icons/PinIcon";
+import Sparkles from "@/components/Sparkles";
 import styles from "./UpcomingEvents.module.css";
 import type { UpcomingEvent } from "@/lib/data/upcoming-events";
 
@@ -57,20 +57,20 @@ function Location({ location }: { location: string }) {
 }
 
 // Right under the About section: the events coming up, each with its
-// photo, date, location and a Buy Tickets or Learn More button. Black, with
-// the same faint line art as Featured Events on mobile. Phones get the
-// same one-at-a-time slider as Featured Events; desktop a row of cards.
+// photo, date, location and a Buy Tickets or Learn More button. Black,
+// with the soft glow, faint grain and twinkling sparkles all the site's
+// black sections share (Sparkles). Phones get the same
+// one-at-a-time slider as Featured Events, but with the edges of the
+// events before and after peeking in at the sides (EventSlider's peek);
+// desktop a row of cards.
 export default function UpcomingEvents({ events }: { events: UpcomingEvent[] }) {
   if (events.length === 0) return null;
 
   return (
     <section className={styles.section}>
-      <LineArt />
+      <Sparkles />
 
-      <div className={styles.titleGroup}>
-        <h2 className={styles.heading}>Upcoming Events</h2>
-        <p className={styles.subtext}>Don&apos;t miss what&apos;s next.</p>
-      </div>
+      <h2 className={styles.heading}>Upcoming Events</h2>
 
       {/* Desktop (hidden on mobile, see the CSS). */}
       <div className={styles.grid}>
@@ -101,6 +101,7 @@ export default function UpcomingEvents({ events }: { events: UpcomingEvent[] }) 
           the caption for them. */}
       <EventSlider
         label="Upcoming events"
+        peek
         items={events.map((event) => ({
           id: event.id,
           title: event.title,

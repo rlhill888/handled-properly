@@ -1,0 +1,333 @@
+/* Website › Pages. Shares its tiles, dots and headings with
+   the Website screen (../website.module.css); these are the extras. */
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-decoration: none;
+}
+
+.back:hover {
+  color: var(--foreground);
+}
+
+/* ------------------------------------------------------------ Page cards */
+
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  /* Each card keeps its own height, so opening "Delete …?" on one
+     doesn't stretch the cards next to it. */
+  align-items: start;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.cardTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+}
+
+.title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.title:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.meta {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* A post's cover photo, filling its card's 44px tile. */
+/* Events Blog: the post's cover photo across the top of its card, in the
+   same 16:9 shape as its card on /events. */
+.cover {
+  display: block;
+  margin: -22px -22px 0;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: #f4f4f4;
+  border-bottom: 1px solid var(--border);
+  border-radius: 5px 5px 0 0;
+}
+
+.cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.coverEmpty {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+/* Nothing in the list yet. */
+.empty {
+  padding: 40px 24px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px dashed var(--border);
+  border-radius: 6px;
+}
+
+.emptyTitle {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.emptyText {
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.mainActions {
+  display: flex;
+  gap: 8px;
+}
+
+.mainActions > * {
+  flex: 1;
+}
+
+/* Delete, as a square bin button at the end of the Edit / View row. */
+.mainActions > .binButton {
+  flex: 0 0 42px;
+  padding: 0;
+  color: var(--muted);
+  transition: color 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+}
+
+.binButton svg {
+  width: 18px;
+  height: 18px;
+}
+
+.binButton:hover,
+.binButton[aria-expanded="true"] {
+  color: #b3261e;
+  border-color: #b3261e;
+  background: #fdf3f2;
+}
+
+.smallButton {
+  gap: 6px;
+  padding: 7px 12px;
+  font-size: 12px;
+}
+
+.smallButton svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+/* "Delete …?" opens as a band along the bottom of the card. */
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 4px -22px -22px;
+  padding: 14px 22px;
+  background: #fdf3f2;
+  border-top: 1px solid #f4c7c3;
+  border-radius: 0 0 6px 6px;
+}
+
+.confirmTitle {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.confirmText {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.confirmButtons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.confirm .dangerSolid {
+  background: #b3261e;
+  border-color: #b3261e;
+}
+
+/* -------------------------------------------------------------- New page */
+
+/* "+ New page" modal (a native <dialog>). */
+.modal {
+  width: min(480px, calc(100vw - 32px));
+  max-height: calc(100vh - 32px);
+  margin: auto;
+  padding: 0;
+  color: var(--foreground);
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  box-shadow: 0 24px 60px rgba(10, 10, 10, 0.18);
+}
+
+.modal::backdrop {
+  background: rgba(10, 10, 10, 0.45);
+}
+
+.modalBody {
+  padding: 28px;
+}
+
+.modalTitle {
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.modalText {
+  margin: 4px 0 22px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* One column in the modal: title above web address. */
+.modal .fields {
+  grid-template-columns: 1fr;
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.label {
+  padding: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.urlInput {
+  position: relative;
+  display: block;
+}
+
+.urlPrefix {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 14px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.urlInput input {
+  width: 100%;
+  padding-left: 24px;
+}
+
+.submitRow {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* --------------------------------------------------------------- Smaller */
+
+@media (max-width: 1100px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 700px) {
+  .grid,
+  .fields {
+    grid-template-columns: 1fr;
+  }
+
+  .modalBody {
+    padding: 20px;
+  }
+
+  /* Phones: full-width buttons, the main one on top. */
+  .modal .submitRow {
+    flex-direction: column-reverse;
+  }
+
+  .modal .submitRow > * {
+    flex: none;
+    width: 100%;
+  }
+
+  .submitRow > * {
+    flex: 1;
+  }
+}

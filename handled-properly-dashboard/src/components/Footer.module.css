@@ -3,7 +3,9 @@
    AboutBackground, etc., all z-index: 1) -- without it, a fixed layer's
    shapes can render on top of the footer instead of behind it once it's
    scrolled into view, the same stacking issue those components' own
-   pages guard against on their main content. */
+   pages guard against on their main content. They also make it the
+   stacking context its glow and sparkles (Sparkles) sit at the bottom
+   of. */
 .footer {
   position: relative;
   z-index: 2;

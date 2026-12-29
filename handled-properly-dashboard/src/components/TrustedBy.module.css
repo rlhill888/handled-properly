@@ -1,8 +1,12 @@
+/* White on desktop, with the faint grey wash all the landing page's
+   white sections share; black on phones (see the max-width: 899px block
+   below). */
 .section {
   display: flex;
   align-items: center;
   gap: 56px;
   padding: 36px 40px;
+  background: var(--white-section-background);
   border-top: 1px solid var(--border);
   border-bottom: 1px solid var(--border);
 }
@@ -110,8 +114,12 @@
      the light Services section below, to keep the light/dark
      alternation down the page (see page.module.css's order).
      The hairline borders that separate it from white neighbors on
-     desktop aren't needed against black. */
+     desktop aren't needed against black. position + z-index make it the
+     stacking context the glow and sparkles (Sparkles) sit at the bottom
+     of. */
   .section {
+    position: relative;
+    z-index: 2;
     flex-direction: column;
     align-items: flex-start;
     gap: 28px;

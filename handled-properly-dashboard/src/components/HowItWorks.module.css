@@ -16,12 +16,17 @@
    tracks the real, currently-visible viewport instead, so the panel's
    bottom stays clear of it. The plain vh line stays first as a fallback
    for browsers without dvh support; the second declaration simply wins
-   wherever it's understood. */
+   wherever it's understood.
+
+   The landing page's white-section wash goes here, not on .section:
+   .section is several screens tall (one per step), so the wash would be
+   stretched far too thin there, while this panel is the part on screen. */
 .sticky {
   position: sticky;
   top: 64px;
   height: calc(100vh - 64px);
   height: calc(100dvh - 64px);
+  background: var(--white-section-background);
   display: flex;
   /* Centered here (desktop's row layout, image beside text, already
      balances fine) -- mobile overrides this to flex-start instead, see
@@ -34,8 +39,7 @@
 
 /* A giant, barely-there step number behind the content -- ambient
    decoration, not information (its actual value is already in
-   .stepLabel), same idea as the site's other faint background textures
-   (AmbientBackground's dot grid). */
+   .stepLabel). */
 .bigNumber {
   position: absolute;
   inset: 0;

@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: superseded by ADR-0036
 ---
+
+> **Superseded by [`0036`](./0036-site-pages-built-with-puck.md)**: `/about` is no longer hand-coded JSX with fixed fields. It's a Site Page built in the page editor (Puck) from these same sections, with its content copied over from the tables described here. The reasoning below is kept for history.
 
 # /about grows into seven named sections, each with its own image, replacing the five-piece version from 0034
 

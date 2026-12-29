@@ -10,8 +10,6 @@ import HowItWorks from "@/components/HowItWorks";
 import FeaturedEvents from "@/components/FeaturedEvents";
 import ClosingCta from "@/components/ClosingCta";
 import Footer from "@/components/Footer";
-import AmbientBackground from "@/components/AmbientBackground";
-import SiteIntro from "@/components/SiteIntro";
 import { getTrustedPartners, getFeaturedBlogPosts } from "@/lib/data/site-content";
 import { PLACEHOLDER_UPCOMING_EVENTS } from "@/lib/data/upcoming-events";
 import styles from "./page.module.css";
@@ -39,9 +37,6 @@ export default async function Home() {
 
   return (
     <main className={styles.main}>
-      {/* First, so its script runs as early as possible (see SiteIntro). */}
-      <SiteIntro />
-      <AmbientBackground />
       <Navbar brandName={BRAND_NAME} awaitScrollOnMobile />
       <div className={styles.hero}>
         <Hero />
@@ -77,7 +72,7 @@ export default async function Home() {
       {/* Placed by `order` in page.module.css, not by its position here:
           right after the BuiltForMoments wrapper. */}
       <div className={styles.featuredEvents}>
-        <FeaturedEvents posts={featuredPosts} />
+        <FeaturedEvents posts={featuredPosts} mobileLayout="diagonal" />
       </div>
       <div className={styles.closingCta}>
         <ClosingCta />

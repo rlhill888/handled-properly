@@ -2,17 +2,10 @@ import type { CSSProperties } from "react";
 import ArrowIcon from "@/components/icons/ArrowIcon";
 import styles from "./Hero.module.css";
 
-// The name, then the roles, which are set a little smaller (.headlineRole).
 // Each line takes its own slice of one top-to-bottom color fade (see
 // .headlineText in Hero.module.css), so the first line is the lightest on
 // mobile (darkest on desktop) and the last is the muted grey.
-const HEADLINE_LINES = ["ANTHONY SERRANO", "EVENT PRODUCER", "CREATIVE DIRECTOR", "EVENT PLANNER"];
-
-// Entrance timing, in seconds after load, matched to SiteIntro's columns
-// lifting off the screen: each line starts rising out of its slot as the
-// columns clear the title.
-const LINE_DELAY = 0.34;
-const LINE_STAGGER = 0.07;
+const HEADLINE_LINES = ["WE PLAN.", "WE COORDINATE.", "WE DELIVER."];
 
 export default function Hero() {
   return (
@@ -59,22 +52,17 @@ export default function Hero() {
               {HEADLINE_LINES.map((line, i) => (
                 <span
                   key={line}
-                  className={`${styles.headlineLine} ${i > 0 ? styles.headlineRole : ""}`}
+                  className={styles.headlineLine}
                   style={{ "--headline-line": i } as CSSProperties}
                 >
-                  <span
-                    className={styles.headlineText}
-                    style={{ animationDelay: `${(LINE_DELAY + i * LINE_STAGGER).toFixed(2)}s` }}
-                  >
-                    {line}
-                  </span>
+                  <span className={styles.headlineText}>{line}</span>
                 </span>
               ))}
             </h1>
           </div>
         </div>
 
-        <div className={`${styles.actions} ${styles.reveal}`} style={{ animationDelay: "0.7s" }}>
+        <div className={styles.actions}>
           <a href="/get-started" className={styles.primaryAction}>
             <span className={styles.primaryActionSheen} aria-hidden="true" />
             Start Planning
@@ -92,7 +80,7 @@ export default function Hero() {
         </div>
       </div>
 
-      <div className={`${styles.visual} ${styles.revealWipe}`} style={{ animationDelay: "0.5s" }}>
+      <div className={styles.visual}>
         <svg
           className={styles.visualArt}
           viewBox="0 0 800 600"

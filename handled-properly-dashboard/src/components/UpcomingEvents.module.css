@@ -1,10 +1,11 @@
-/* Black, after the white About section. position + z-index lift it over
-   AmbientBackground's dot grid (z-index 1) so the dots don't sit on the
-   photos, and make it the stacking context LineArt sits at the bottom of;
-   Navbar (z-index 50) still sits on top. Padding and type follow Featured
-   Events, so the two read as a pair. The small top padding on phones keeps
-   the heading in view at the bottom of the first screen, under Hero and
-   the About section. */
+/* Black, after the white About section. position + z-index make it the
+   stacking context Sparkles sits at the bottom of; Navbar (z-index 50)
+   still sits on top. Padding
+   and type follow Featured Events, so the two read as a pair. The small
+   top padding on phones keeps the heading in view at the bottom of the
+   first screen, under Hero and the About section. The glow, grain and
+   sparkles over the black come from Sparkles, shared with the site's
+   other black sections. */
 .section {
   position: relative;
   z-index: 2;
@@ -29,22 +30,10 @@
   }
 }
 
-.titleGroup {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .heading {
   font-size: clamp(28px, 4vw, 40px);
   font-weight: 800;
   line-height: 1.15;
-}
-
-.subtext {
-  font-size: 16px;
-  line-height: 1.5;
-  color: rgba(255, 255, 255, 0.7);
 }
 
 /* Desktop: the events side by side as cards, two to a row, four from

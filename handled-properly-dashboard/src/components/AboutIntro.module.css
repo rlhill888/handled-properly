@@ -1,11 +1,9 @@
-/* Plain white, no texture -- a calm break between Hero's video and
-   Featured Events. z-index 2 lifts it above AmbientBackground's fixed
-   dot grid (z-index 1, laid over the rest of the page on purpose) so the
-   dots don't show here either; Navbar (z-index 50) still sits on top. */
+/* White, no texture, with the faint grey wash all the landing page's
+   white sections share (--white-section-background, globals.css) -- a
+   calm break between Hero's video and Upcoming Events. */
 .section {
   position: relative;
-  z-index: 2;
-  background: #ffffff;
+  background: var(--white-section-background);
   color: #0a0a0a;
 }
 
@@ -76,61 +74,113 @@
   color: #767676;
 }
 
+/* --title is the name's size (see .byline). */
 .copy {
+  --title: clamp(22px, calc(9.5vw - 7.6px), 34px);
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
-/* Close to the "Every detail" card's headline size on phones, so it
-   reads as a section heading rather than competing with Hero's name. */
-.headline {
-  font-size: clamp(22px, 5.6vw, 36px);
+/* The section's title: the name, then the roles at 0.62 of its size.
+   Sized so the widest line, the name (about 9.9em in this bold face),
+   fits on one line across the text column with a little slack: on phones
+   that column is 100vw minus 80px of side padding, so 9.5vw - 7.6px is
+   the column divided by ~10.5em. Desktop sizes are in the media queries
+   at the bottom of this file. */
+.byline {
+  font-size: var(--title);
   font-weight: 800;
-  line-height: 1.08;
+  line-height: 1.04;
   letter-spacing: -0.02em;
-  text-wrap: balance;
+  text-transform: uppercase;
+  margin-bottom: 10px;
+}
+
+.name {
+  font-size: 1em;
   color: #0a0a0a;
 }
 
-/* "7+ years" and "into unforgettable events." in grey, leaving "turning
-   bold ideas" as the black focus. Colored by word rather than by line, so
-   it reads the same however the headline wraps. The lightest grey that
-   still meets WCAG AA contrast on white at any size. */
-.headlineMuted {
-  color: #767676;
+/* A band of light sweeps across the name every few seconds, in step with
+   the shine on the button below (.ctaSheen: same 3.6s cycle and start).
+   The letters are cut out of a black background with a light band in it
+   (background-clip: text). The background is twice the name's width
+   with the band (40% of the name's width) at its centre; at 120% the
+   band sits just past the name's left edge and at -20% just past its
+   right, so it's on the letters for the whole slide across. It repeats
+   sideways because those positions slide part of the background off
+   the name: the repeat (black at its edges) fills in behind the
+   letters there, which would otherwise have nothing to show.
+   fit-content keeps the sweep to the width of the name itself. Where
+   motion is reduced, or text clipping isn't supported, the name is plain
+   black. */
+@supports (background-clip: text) or (-webkit-background-clip: text) {
+  .name {
+    width: fit-content;
+    background: linear-gradient(100deg, #0a0a0a 40%, #a8a8a8 50%, #0a0a0a 60%) 120% 0 / 200%
+      100% repeat-x;
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
 }
 
-/* Two lines in different styles, the second smaller and lighter: italic,
-   then a small uppercase tracked list. The smaller line's grey is the
-   lightest that still meets WCAG AA contrast on white at that size.
-   text-wrap: balance splits any line that does wrap (the long last one, or
-   anything on a very narrow phone) evenly instead of leaving a single word
-   on its own. */
-.lines {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: 520px;
+@media (prefers-reduced-motion: no-preference) {
+  .name {
+    animation: aboutNameShine 3.6s ease-in-out 1.2s infinite;
+  }
+}
+
+@keyframes aboutNameShine {
+  0% {
+    background-position: 120% 0;
+  }
+  35%,
+  100% {
+    background-position: -20% 0;
+  }
+}
+
+/* A touch of extra letter spacing reads better on capitals this much
+   smaller than the name. */
+.roles {
+  font-size: 0.62em;
+  letter-spacing: 0.01em;
   margin-top: 4px;
-  text-wrap: balance;
 }
 
-.lineMedium {
-  font-size: clamp(15px, 3.9vw, 18px);
-  font-style: italic;
-  line-height: 1.4;
+.role {
+  display: block;
+}
+
+/* Black to grey down the stack, in even steps. The last grey still meets
+   WCAG AA contrast on white for large bold text. */
+.role:nth-child(1) {
+  color: #353535;
+}
+
+.role:nth-child(2) {
+  color: #616161;
+}
+
+.role:nth-child(3) {
+  color: #8c8c8c;
+}
+
+/* The summary of Anthony's background under the roles: small and grey,
+   so the name and roles stay the title, with "7+ years" picked out in
+   black (regular weight, like the rest). It runs the full width of the text column; text-wrap:
+   pretty only stops a single word being left alone on the last line. */
+.experience {
+  font-size: 13px;
+  line-height: 1.55;
   color: #555555;
+  text-wrap: pretty;
 }
 
-.lineSmall {
-  margin-top: 2px;
-  font-size: clamp(10.5px, 2.8vw, 12px);
-  font-weight: 700;
-  line-height: 1.7;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #767676;
+.experienceYears {
+  color: #0a0a0a;
 }
 
 /* Black, text only, sized to its label and lined up on the left with the
@@ -162,8 +212,7 @@
 /* A band of light that sweeps across the button every few seconds: the
    same shine as the closing "Start Planning Today" button (ClosingCta),
    in white here to show on black. It crosses in the first third of each
-   3.6s cycle and waits out the rest, and the first pass starts just after
-   SiteIntro's curtain has cleared the screen. */
+   3.6s cycle and waits out the rest. */
 .ctaSheen {
   position: absolute;
   inset-block: 0;
@@ -225,8 +274,19 @@
     display: block;
   }
 
+  /* --title: the text column is half of 100vw minus 136px (padding and
+     the gap between columns), divided by ~10.5em as on phones. */
   .copy {
+    --title: calc(4.76vw - 6.5px);
     gap: 16px;
+  }
+
+  .byline {
+    margin-bottom: 8px;
+  }
+
+  .experience {
+    font-size: 14px;
   }
 
   .cta {
@@ -242,5 +302,12 @@
   .layout {
     grid-template-columns: 5fr 6fr;
     gap: 72px;
+  }
+
+  /* The text column is 6/11 of the 1440px-capped width minus 312px
+     (padding and gap), divided by ~10.5em; capped where the name would
+     start to overpower the photo beside it. */
+  .copy {
+    --title: clamp(40px, calc(5.19vw - 16.2px), 52px);
   }
 }

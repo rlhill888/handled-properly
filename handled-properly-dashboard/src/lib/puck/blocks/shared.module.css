@@ -1,0 +1,192 @@
+/* The theming layer every general-purpose block shares.
+
+   Blocks never hard-code black or white. They read these variables, so a
+   block dropped into a black Section or a dark Card turns white without
+   its own "dark mode" option. The values are the app's own: #0a0a0a /
+   #ffffff, --muted #666, --border #e5e5e5, --surface #f5f5f5, and the
+   rgba(255,255,255,0.55) muted white that ClosingCta and UpcomingEvents
+   use on black. */
+.light,
+.dark {
+  color: var(--pk-fg);
+}
+
+.light {
+  --pk-fg: #0a0a0a;
+  --pk-bg: #ffffff;
+  --pk-muted: #666666;
+  --pk-border: #e5e5e5;
+  --pk-line: rgba(10, 10, 10, 0.3);
+  --pk-surface: #f5f5f5;
+  --pk-shadow: 0 18px 40px -24px rgba(10, 10, 10, 0.35);
+}
+
+.dark {
+  --pk-fg: #ffffff;
+  --pk-bg: #0a0a0a;
+  --pk-muted: rgba(255, 255, 255, 0.58);
+  --pk-border: rgba(255, 255, 255, 0.16);
+  --pk-line: rgba(255, 255, 255, 0.4);
+  --pk-surface: rgba(255, 255, 255, 0.06);
+  --pk-shadow: 0 18px 40px -20px rgba(0, 0, 0, 0.8);
+}
+
+/* Every block's outer element. At page level it gets the site's 1440px
+   column and 40px gutters (20px on phones), so mixed blocks line up with
+   the About sections. Inside a slot (Section, Grid, Flex, Card, Columns)
+   the container resets these variables and the parent's own padding and
+   gap do the spacing instead. */
+.block {
+  position: relative;
+  width: var(--pk-item-width, 100%);
+  max-width: var(--pk-max, 1440px);
+  margin-inline: var(--pk-margin, auto);
+  padding-block: var(--pk-pad-y, 24px);
+  padding-inline: var(--pk-gutter, 40px);
+  min-width: 0;
+}
+
+@media (max-width: 639px) {
+  .block {
+    padding-inline: var(--pk-gutter, 20px);
+  }
+}
+
+/* Applied by the container to its slot element. */
+.slot {
+  --pk-gutter: 0px;
+  --pk-pad-y: 0px;
+  --pk-max: none;
+  --pk-margin: 0;
+  --pk-item-width: 100%;
+}
+
+/* Editor only: an empty container says what it is and what to do. Puck
+   already gives an empty slot a tinted background and a dashed outline;
+   this adds the words. A pseudo-element doesn't stop :empty matching,
+   and Puck's drop preview is a real child, so the hint steps aside
+   while a block is dragged over. */
+.slotHint {
+  position: relative;
+}
+
+/* Live page only: a container with no block anywhere inside it (only
+   other empty containers, or nothing) isn't shown, so a stray empty
+   Section or Card never leaves a blank band or box. */
+.emptyHides:not(:has(.slot > :not(.emptyHides))) {
+  display: none;
+}
+
+.slotHint:empty::before {
+  content: var(--pk-hint, "Drag blocks here");
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+  pointer-events: none;
+}
+
+/* "Hide on" option. In the editor a hidden block stays visible but
+   faded and outlined, so the admin can still select it and switch it
+   back on. */
+@media (max-width: 639px) {
+  .hideMobile {
+    display: none !important;
+  }
+
+  .hideMobileEditing {
+    opacity: 0.35;
+    outline: 1px dashed currentColor;
+    outline-offset: -4px;
+  }
+}
+
+@media (min-width: 640px) {
+  .hideDesktop {
+    display: none !important;
+  }
+
+  .hideDesktopEditing {
+    opacity: 0.35;
+    outline: 1px dashed currentColor;
+    outline-offset: -4px;
+  }
+}
+
+/* Grid placement only applies on desktop. On tablet and phone every
+   item takes one cell, so a "span 3" card can't create extra columns in
+   a one-column phone grid. */
+@media (max-width: 899px) {
+  .placed {
+    grid-column: auto !important;
+    grid-row: auto !important;
+  }
+}
+
+/* The site's eyebrow: small, bold, widely spaced, muted, optionally led
+   by a 20px rule (ClosingCta, HowItWorks, BuiltForMoments). */
+.eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+}
+
+.eyebrowLine {
+  width: 20px;
+  height: 1px;
+  background: currentColor;
+  flex: none;
+}
+
+/* The "looping sheen" from ClosingCta's button, reused by any button
+   with Sheen on. */
+.sheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, var(--pk-sheen, rgba(10, 10, 10, 0.12)), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheen {
+    animation: pkSheen 3.6s ease-in-out infinite;
+  }
+}
+
+@keyframes pkSheen {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(280%) skewX(-12deg);
+  }
+}
+
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  border: 1px dashed var(--pk-line);
+  color: var(--pk-muted);
+  font-size: 13px;
+  min-height: 120px;
+}

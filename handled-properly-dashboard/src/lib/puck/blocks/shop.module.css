@@ -1,0 +1,841 @@
+/* Shop categories + Shop items, in the site's
+   language: 2px corners (--pk-radius), #e5e5e5 borders, uppercase 11-12px
+   labels, 800-weight headings. Colours come from the --pk-* theme
+   variables (shared.module.css), so a black page or Section works too. */
+
+.empty {
+  padding: 32px 0;
+  color: var(--pk-muted);
+  font-size: 15px;
+}
+
+.empty:empty {
+  display: none;
+}
+
+/* Category links land here: the sticky navbar would cover the top. */
+.anchor {
+  position: relative;
+  top: -110px;
+  display: block;
+  height: 0;
+}
+
+/* ------------------------------------------------ categories: tiles */
+.tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 900px) {
+  .tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tile {
+  position: relative;
+  display: block;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  border-radius: var(--pk-radius, 2px);
+  background: #1a1a1a;
+  color: #ffffff;
+  text-decoration: none;
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  transition: outline-color 0.2s ease;
+}
+
+.tileActive {
+  outline-color: var(--pk-fg);
+}
+
+.tileImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.tile:hover .tileImg {
+  transform: scale(1.04);
+}
+
+.tileEmpty {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 60% at 20% 10%, rgba(255, 255, 255, 0.12), transparent 70%),
+    #1a1a1a;
+}
+
+.tileShade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to top, rgba(10, 10, 10, 0.82), rgba(10, 10, 10, 0.1) 60%);
+}
+
+.tileText {
+  position: absolute;
+  left: 18px;
+  right: 48px;
+  bottom: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tileName {
+  font-size: clamp(17px, 1.6vw, 22px);
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+}
+
+.tileCount {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.tileArrow {
+  position: absolute;
+  right: 16px;
+  bottom: 18px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+}
+
+/* ---------------------------------------------- categories: buttons */
+.buttons {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border: 1px solid var(--pk-line);
+  border-radius: var(--pk-radius, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pk-fg);
+  text-decoration: none;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.chip:hover {
+  background: var(--pk-surface);
+}
+
+.chipActive,
+.chipActive:hover {
+  background: var(--pk-fg);
+  border-color: var(--pk-fg);
+  color: var(--pk-bg);
+}
+
+.chipCount {
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+/* ------------------------------------------------- categories: list */
+.catList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pk-border);
+}
+
+.catRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 24px;
+  padding: 22px 4px;
+  border-bottom: 1px solid var(--pk-border);
+  color: var(--pk-fg);
+  text-decoration: none;
+  transition: padding 0.25s ease;
+}
+
+.catRow:hover {
+  padding-left: 12px;
+}
+
+.catRowActive .catRowName::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 12px;
+  border-radius: 999px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+.catRowText {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.catRowName {
+  font-size: clamp(20px, 2vw, 26px);
+  font-weight: 800;
+  letter-spacing: -0.015em;
+}
+
+.catRowDesc {
+  color: var(--pk-muted);
+  font-size: 15px;
+}
+
+.catRowCount {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+}
+
+/* -------------------------------------------------- items: heading */
+.itemsHead {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--pk-border);
+}
+
+.itemsTitle {
+  margin: 0;
+  font-size: clamp(24px, 2.6vw, 32px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.itemsDesc {
+  margin: 6px 0 0;
+  color: var(--pk-muted);
+  font-size: 15px;
+}
+
+.itemsMeta {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex: none;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+}
+
+.clear {
+  display: inline-flex;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--pk-line);
+  border-radius: var(--pk-radius, 2px);
+  color: var(--pk-fg);
+  text-decoration: none;
+}
+
+.clear:hover {
+  background: var(--pk-surface);
+}
+
+/* --------------------------------------------------- items: shared */
+.photo {
+  position: relative;
+  overflow: hidden;
+  background: var(--pk-surface);
+}
+
+.photoImg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* No photo: a bag outline, centred on a soft panel. */
+.photoEmpty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--pk-muted);
+  background: var(--pk-surface);
+}
+
+.badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 6px 9px;
+  background: #0a0a0a;
+  color: #ffffff;
+  border-radius: var(--pk-radius, 2px);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.cat {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+}
+
+.name {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.25;
+}
+
+.desc {
+  margin: 0;
+  color: var(--pk-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.price {
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.soldOutButton {
+  display: inline-flex;
+  align-items: center;
+  padding: 9px 14px;
+  border: 1px dashed var(--pk-line);
+  border-radius: var(--pk-radius, 2px);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+}
+
+/* ------------------------------------------- items: grid + carousel */
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 28px 20px;
+}
+
+@media (max-width: 900px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Phones: two compact columns, the price above the button. */
+@media (max-width: 560px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px 12px;
+  }
+  .grid .cardBody {
+    gap: 6px;
+    padding: 12px 12px 14px;
+  }
+  .grid .name {
+    font-size: 15px;
+  }
+  .grid .desc {
+    font-size: 13px;
+  }
+  .grid .cardFoot {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+  .grid .photoEmpty svg {
+    width: 26px;
+    height: 26px;
+  }
+}
+
+.carousel {
+  list-style: none;
+  margin: 0;
+  padding: 0 0 12px;
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--cols, 3) - 1) * 20px) / var(--cols, 3));
+  gap: 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: thin;
+}
+
+.carousel > * {
+  scroll-snap-align: start;
+}
+
+@media (max-width: 900px) {
+  .carousel {
+    grid-auto-columns: 72%;
+  }
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius, 2px);
+  background: var(--pk-bg);
+  overflow: hidden;
+}
+
+.cardPhoto {
+  aspect-ratio: 4 / 3;
+}
+
+.cardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  padding: 18px 18px 20px;
+}
+
+.cardFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: auto;
+  padding-top: 10px;
+}
+
+/* ------------------------------------------------------ items: list */
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--pk-border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--pk-border);
+}
+
+.rowPhoto {
+  aspect-ratio: 1;
+  border-radius: var(--pk-radius, 2px);
+}
+
+.rowPhoto .photoEmpty svg {
+  width: 26px;
+  height: 26px;
+}
+
+.rowPhoto .badge {
+  top: 6px;
+  left: 6px;
+  padding: 4px 6px;
+  font-size: 9px;
+}
+
+.rowText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rowPrice {
+  font-size: 18px;
+  font-weight: 800;
+}
+
+@media (max-width: 700px) {
+  .row {
+    grid-template-columns: 80px minmax(0, 1fr);
+    gap: 8px 16px;
+  }
+  .rowPhoto {
+    grid-row: span 3;
+  }
+}
+
+/* ------------------------------------------------- items: spotlight */
+.spots {
+  display: flex;
+  flex-direction: column;
+  gap: 40px;
+}
+
+.spot {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: clamp(24px, 5vw, 72px);
+}
+
+.spotFlip .spotPhoto {
+  order: 2;
+}
+
+.spotPhoto {
+  aspect-ratio: 4 / 3;
+  border-radius: var(--pk-radius, 2px);
+}
+
+.spotText {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.spotName {
+  margin: 0;
+  font-size: clamp(28px, 3.4vw, 44px);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.05;
+}
+
+.spotDesc {
+  margin: 0;
+  max-width: 44ch;
+  color: var(--pk-muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+.spotPrice {
+  font-size: 22px;
+  font-weight: 800;
+}
+
+@media (max-width: 760px) {
+  .spot {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .spotFlip .spotPhoto {
+    order: 0;
+  }
+}
+
+/* ----------------------------------------------- open an item's details */
+/* The card (or row) is the positioning box for the name button's ::after,
+   which covers the whole card, so clicking anywhere on it opens the
+   details. Add to cart and Sold out sit above that layer. */
+.opens {
+  position: relative;
+}
+
+.openItem {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.openItem::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--pk-radius, 2px);
+}
+
+.openItem:focus-visible {
+  outline: none;
+}
+
+.openItem:focus-visible::after {
+  outline: 2px solid var(--pk-fg);
+  outline-offset: 3px;
+}
+
+.opens:hover .openItem {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1px;
+}
+
+.opens .photoImg {
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+.opens:hover .photoImg {
+  transform: scale(1.03);
+}
+
+.addButton,
+.soldOutButton {
+  position: relative;
+  z-index: 2;
+}
+
+.addButton {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.addButtonDone,
+.addButtonDone:hover {
+  background: var(--pk-fg);
+  color: var(--pk-bg);
+}
+
+/* ------------------------------------------------------- details modal */
+/* margin: auto by hand: the site's reset (margin: 0 on everything)
+   otherwise pins a modal <dialog> to the top-left corner. */
+.modal {
+  margin: auto;
+  width: min(980px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  padding: 0;
+  /* Barely there on white; on a black page it's what shows the edge. */
+  border: 1px solid var(--pk-border, #e5e5e5);
+  border-radius: var(--pk-radius, 2px);
+  background: var(--pk-bg, #ffffff);
+  color: var(--pk-fg, #0a0a0a);
+  overflow: auto;
+  box-shadow: 0 30px 80px -30px rgba(0, 0, 0, 0.5);
+}
+
+.modal::backdrop {
+  background: rgba(10, 10, 10, 0.55);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .modal[open] {
+    animation: modalIn 0.28s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+}
+
+@keyframes modalIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+}
+
+.modalInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  min-height: 480px;
+}
+
+.modalPhoto {
+  position: relative;
+  min-height: 320px;
+  background: var(--pk-surface);
+}
+
+.modalBody {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 40px 40px 36px;
+}
+
+.modalClose {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  width: 36px;
+  height: 36px;
+  border: 1px solid var(--pk-border);
+  border-radius: var(--pk-radius, 2px);
+  background: var(--pk-bg, #ffffff);
+  color: inherit;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modalClose:hover {
+  border-color: var(--pk-fg);
+}
+
+.modalName {
+  margin: 0;
+  padding-right: 36px;
+  font-size: clamp(26px, 3vw, 36px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.modalPrice {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.modalLead {
+  margin: 4px 0 0;
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.modalDetails {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pk-border);
+  color: var(--pk-muted);
+  font-size: 15px;
+  line-height: 1.65;
+}
+
+.modalDetails p {
+  margin: 0;
+}
+
+.modalBuy {
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  width: 100%;
+  margin-top: auto;
+  padding-top: 18px;
+}
+
+.modalBuy > button {
+  flex: 1;
+}
+
+.modalSoldOut {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--pk-muted);
+}
+
+.modalInCart {
+  margin: 0;
+  font-size: 13px;
+  color: var(--pk-muted);
+}
+
+.modalInCart button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--pk-fg);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.stepper {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--pk-line);
+  border-radius: var(--pk-radius, 2px);
+}
+
+.stepper button {
+  width: 40px;
+  height: 100%;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.stepper button:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.stepper span {
+  min-width: 28px;
+  font-size: 15px;
+  font-weight: 700;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .modal {
+    width: 100vw;
+    max-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  .modalInner {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .modalPhoto {
+    min-height: 0;
+    aspect-ratio: 4 / 3;
+  }
+  .modalBody {
+    padding: 24px 20px 28px;
+  }
+  .modalClose {
+    position: fixed;
+    top: 12px;
+    right: 12px;
+    z-index: 3;
+  }
+}
