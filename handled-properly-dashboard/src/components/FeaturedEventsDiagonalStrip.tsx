@@ -5,12 +5,12 @@ import ArrowIcon from "@/components/icons/ArrowIcon";
 import styles from "./FeaturedEvents.module.css";
 import type { BlogPostSummary } from "@/lib/data/site-content";
 
-// Featured Events' original mobile layout: a slowly drifting diagonal strip
-// of slanted tiles, where tapping a tile opens it in a centered overlay.
-// Not shown at the moment -- the homepage uses EventSlider on
-// mobile instead -- but kept as is, so it can be switched back by passing
-// mobileLayout="diagonal" to FeaturedEvents (see page.tsx). Its styles are
-// the .mobile* rules in FeaturedEvents.module.css.
+// Featured Events' mobile layout on the homepage: a slowly drifting
+// diagonal strip of slanted tiles, where tapping a tile opens it in a
+// centered overlay. Chosen by passing mobileLayout="diagonal" to
+// FeaturedEvents (see page.tsx); without it, FeaturedEvents uses
+// EventSlider on mobile instead. Its styles are the .mobile* rules in
+// FeaturedEvents.module.css.
 
 function MobileCard({
   post,

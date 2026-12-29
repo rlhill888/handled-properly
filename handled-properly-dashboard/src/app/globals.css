@@ -4,6 +4,16 @@
   --muted: #666666;
   --surface: #f5f5f5;
   --border: #e5e5e5;
+  /* The faint wash every white section of the landing page shares, the
+     light counterpart of the black sections' glow (Sparkles): a soft patch
+     of grey off to the right, a fainter one low on the left. Both fade
+     to pure white before the section's top and bottom edges, so two
+     white sections in a row meet without a seam. The sizes are relative
+     to the section, so it scales to a short strip as well as a tall one. */
+  --white-section-background:
+    radial-gradient(ellipse 75% 40% at 100% 35%, rgba(10, 10, 10, 0.045), rgba(10, 10, 10, 0) 70%),
+    radial-gradient(ellipse 70% 35% at 0% 75%, rgba(10, 10, 10, 0.03), rgba(10, 10, 10, 0) 70%),
+    #ffffff;
 }
 
 html {

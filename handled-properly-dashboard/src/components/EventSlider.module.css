@@ -178,3 +178,75 @@
   display: grid;
   margin-top: 20px;
 }
+
+/* layout="text" (see EventSlider): under the photo, the count on the left
+   and both arrows on the right, lined up with the page's 40px edges; the
+   caption runs full width below. The arrows sit 12px apart so their 44px
+   tap areas (.arrowButton::after) don't overlap. */
+.navRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 14px;
+}
+
+.count {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+
+.navArrows {
+  display: flex;
+  gap: 12px;
+  margin-right: -6px;
+}
+
+.captionsText {
+  margin-top: 12px;
+  text-align: left;
+}
+
+.captionsText .caption {
+  align-self: start;
+}
+
+.captionsText .title {
+  font-size: 14px;
+  letter-spacing: 0.03em;
+  line-height: 1.4;
+  text-transform: uppercase;
+}
+
+/* A paragraph rather than a one-line detail. Greyed by colour, not
+   opacity, so a link inside it can still be full strength. */
+.captionsText .detail {
+  display: block;
+  margin-top: 6px;
+  font-size: 14px;
+  line-height: 1.6;
+  opacity: 1;
+  color: color-mix(in srgb, currentColor 64%, transparent);
+}
+
+/* peek (see EventSlider): each slide is the width of the page's text
+   column (100% of the row's width inside its 40px padding), 12px apart,
+   snapping with its left edge on the page's 40px edge, so 28px of the
+   slide before and the one after show in the side margins. Rounded like
+   the buttons under it. The badge moves in to the photo's own corner. */
+.scrollerPeek {
+  gap: 12px;
+  padding-inline: 40px;
+  scroll-padding-inline: 40px;
+}
+
+.scrollerPeek .slide {
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.scrollerPeek .badge,
+.scrollerPeek .index {
+  left: 16px;
+}

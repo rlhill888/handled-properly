@@ -1,0 +1,339 @@
+/* Layout containers. */
+
+/* ---------------------------------------------------------- Section */
+.section {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.bg_white {
+  background: #ffffff;
+}
+
+/* The faint radial wash the site's white sections use. */
+.bg_wash {
+  background: var(--white-section-background, #ffffff);
+}
+
+.bg_surface {
+  background: #f5f5f5;
+}
+
+.bg_black,
+.bg_sparkles,
+.bg_wave,
+.bg_image {
+  background: #0a0a0a;
+}
+
+.bgImage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ClosingCta's shade, its opacity set per block. */
+.shade {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at center, rgba(10, 10, 10, 0.55) 0%, rgba(10, 10, 10, 0.25) 75%),
+    rgba(10, 10, 10, 0.45);
+}
+
+.wave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+
+.sectionInner,
+.revealWrap {
+  width: 100%;
+}
+
+.sectionInner {
+  display: flex;
+  flex-direction: column;
+  margin-inline: auto;
+  padding-inline: 40px;
+}
+
+@media (max-width: 639px) {
+  .sectionInner {
+    padding-inline: 20px;
+  }
+}
+
+.width_narrow {
+  max-width: 800px;
+}
+
+.width_default {
+  max-width: 1200px;
+}
+
+.width_wide {
+  max-width: 1440px;
+}
+
+.width_full {
+  max-width: none;
+  padding-inline: 0 !important;
+}
+
+/* ------------------------------------------------------------- Grid */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+}
+
+@media (max-width: 899px) {
+  .grid {
+    grid-template-columns: repeat(var(--cols-t, 2), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .grid {
+    grid-template-columns: repeat(var(--cols-m, 1), minmax(0, 1fr));
+  }
+}
+
+/* "Fit as many as there's room for", each at least --min wide. One
+   setting covers every screen size. */
+.gridAuto {
+  grid-template-columns: repeat(auto-fill, minmax(min(var(--min, 240px), 100%), 1fr)) !important;
+}
+
+/* Cell lines: the line-art grid motif from the Hero and the wave
+   texture, as a layout. The 1px gaps let the border colour show
+   through. */
+.gridLines {
+  background: var(--pk-border);
+  border: 1px solid var(--pk-border);
+}
+
+.gridLines > * {
+  background: var(--pk-bg);
+}
+
+/* ------------------------------------------------------------- Flex */
+.flex {
+  display: flex;
+}
+
+@media (max-width: 639px) {
+  .flexStack {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    --pk-item-width: 100%;
+  }
+
+  .flexStack > * {
+    flex: none !important;
+  }
+}
+
+/* ------------------------------------------------------------- Card */
+.cardFrame {
+  display: flex;
+  flex-direction: column;
+}
+
+.card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.cardBody {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.card_outline {
+  border: 1px solid var(--pk-border);
+  background: var(--pk-bg);
+}
+
+.card_surface {
+  background: var(--pk-surface);
+}
+
+.card_dark,
+.card_image {
+  background: #0a0a0a;
+}
+
+.card_plain {
+  background: transparent;
+}
+
+.radius_square {
+  border-radius: var(--pk-radius, 2px);
+}
+
+.radius_soft {
+  border-radius: 8px;
+}
+
+.radius_round {
+  border-radius: 18px;
+}
+
+.cardShadow {
+  box-shadow: var(--pk-shadow);
+}
+
+.cardImage {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.6s ease;
+}
+
+.hover_lift:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--pk-shadow);
+}
+
+.hover_zoom:hover .cardImage {
+  transform: scale(1.05);
+}
+
+/* The profile card's shine sweep, on hover instead of on a loop. */
+.cardShine {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  z-index: 2;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+.card_outline .cardShine,
+.card_plain .cardShine,
+.card_surface .cardShine {
+  background: linear-gradient(100deg, transparent, rgba(10, 10, 10, 0.07), transparent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hover_shine:hover .cardShine {
+    transition: transform 0.9s ease;
+    transform: translateX(280%) skewX(-12deg);
+  }
+}
+
+.cardLink {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+
+/* Buttons and links inside a linked card stay clickable on their own. */
+.cardLink ~ * a,
+.card:has(.cardLink) .cardBody a {
+  position: relative;
+  z-index: 2;
+}
+
+/* ---------------------------------------------------------- Columns */
+.columns {
+  display: grid;
+}
+
+.column {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (max-width: 899px) {
+  .columns {
+    grid-template-columns: 1fr !important;
+  }
+
+  .columnsReverse > :first-child {
+    order: 2;
+  }
+}
+
+/* ----------------------------------------------------------- Spacer */
+.spacer::before {
+  content: "";
+  display: block;
+  padding-top: var(--size);
+}
+
+@media (max-width: 639px) {
+  .spacer::before {
+    padding-top: var(--size-m);
+  }
+}
+
+/* ---------------------------------------------------------- Divider */
+.divider {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: var(--pk-border);
+}
+
+.dividerWidth_short {
+  max-width: 280px;
+}
+
+.dividerRule {
+  flex: 1;
+  height: 0;
+  border-top: 1px solid currentColor;
+}
+
+.rule_dashed {
+  border-top-style: dashed;
+}
+
+.rule_dots {
+  border-top: 3px dotted var(--pk-line);
+}
+
+.dividerWave {
+  flex: 1;
+  height: 18px;
+  fill: none;
+  stroke: var(--pk-line);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.dividerLabel {
+  flex: none;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--pk-muted);
+}

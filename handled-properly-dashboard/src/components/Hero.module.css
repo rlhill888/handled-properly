@@ -2,7 +2,7 @@
   position: relative;
   display: grid;
   grid-template-columns: 1fr minmax(0, 1440px) 1fr;
-  background: #ffffff;
+  background: var(--white-section-background);
 }
 
 .hero > * {
@@ -34,17 +34,10 @@
 }
 
 .headline {
-  /* This is the name's size; the roles below it are .headlineRole's
-     fraction of it. Sized so the widest line, the name (about 9.9em in
-     this bold face; "CREATIVE DIRECTOR" is about 10.1em, but at the roles'
-     smaller size), stays on one line instead of breaking into two (see
-     .headlineLine in Hero.tsx, one span per line so each can stagger its
-     own entrance). On phones the text gets 100vw minus .content's 40px
-     side padding; 9.5vw - 7.6px is that width divided by ~10.5em, a
-     little slack for font differences between devices, and it reaches the
-     84px cap at about 965px wide. max-width leaves room for the name at
-     84px (about 830px). */
-  font-size: clamp(22px, calc(9.5vw - 7.6px), 84px);
+  /* Sized so the widest line, "WE COORDINATE.", stays on one line (see
+     .headlineLine in Hero.tsx, one span per line) on phones down to 320px
+     wide, where the text gets 100vw minus .content's 40px side padding. */
+  font-size: clamp(28px, 8vw, 76px);
   font-weight: 800;
   line-height: 1.02;
   letter-spacing: -0.02em;
@@ -54,27 +47,19 @@
      grey over the video. */
   --headline-from: #0a0a0a;
   --headline-to: #b3b3b3;
-  max-width: 880px;
+  max-width: 720px;
 }
 
-/* The slot each line rises out of on load: .headlineText starts just
-   below this box and overflow hides it until it slides up into place.
-   Nothing is clipped once it's there -- the lines are all capitals, so no
-   descenders reach past the line box. */
+/* One block per line, so each paints its own slice of the colour fade
+   (see .headlineText below). */
 .headlineLine {
   display: block;
-  overflow: hidden;
 }
 
 .headlineText {
   display: block;
 }
 
-/* The three roles under the name, a little smaller so the name stands out
-   (it reads about 16% larger). */
-.headlineRole {
-  font-size: 0.86em;
-}
 
 /* One color fade running down the whole heading, from --headline-from on
    the first line to --headline-to on the last. Each line paints the full
@@ -82,11 +67,8 @@
    its own slice shows (line i of N sits i / (N - 1) of the way down),
    then clips it to its letters; N and i come from Hero.tsx. The fade's
    stops sit half a line in from each end, so the first and last lines
-   land on the two colors rather than passing through them. Done on each
-   line's own moving text, not once on .headline, because each line runs
-   its own transform entrance (heroLineRise below), and browsers don't
-   reliably clip a parent's background to the text of transformed
-   children. Inside @supports so a browser without text clipping keeps
+   land on the two colors rather than passing through them. Inside
+   @supports so a browser without text clipping keeps
    .headline's solid color instead of showing transparent letters. */
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
   .headlineText {
@@ -100,69 +82,6 @@
     -webkit-background-clip: text;
     background-clip: text;
     color: transparent;
-  }
-}
-
-/* A one-shot, load-time staggered entrance (not scroll-tied, unlike
-   ScrollReveal elsewhere on the homepage) -- the hero is already fully
-   in view on page load with nothing to scroll into, so each piece
-   fades/rises in on a slight delay from the others instead (same
-   technique as bjp-vending-website's homepage hero). `backwards` fill
-   mode holds the 0% keyframe state (invisible, offset) until each
-   element's own delay elapses, so nothing flashes fully visible before
-   its turn. Timed to follow SiteIntro's columns lifting off the screen
-   (delays are set inline in Hero.tsx). */
-.reveal {
-  animation: heroFadeUp 0.9s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-/* Title lines: each rises up out of its slot (.headlineLine) with a slight
-   tilt that straightens as it lands, like a title card. */
-.headlineText {
-  transform-origin: 0 100%;
-  animation: heroLineRise 0.8s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-/* Desktop's dark art panel is uncovered bottom to top, the same direction
-   the intro's columns travel. */
-.revealWipe {
-  animation: heroWipe 1s cubic-bezier(0.16, 1, 0.3, 1) backwards;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .reveal,
-  .headlineText,
-  .revealWipe {
-    animation: none;
-  }
-}
-
-@keyframes heroLineRise {
-  from {
-    transform: translateY(105%) rotate(4deg);
-  }
-  to {
-    transform: none;
-  }
-}
-
-@keyframes heroWipe {
-  from {
-    clip-path: inset(100% 0 0 0);
-  }
-  to {
-    clip-path: inset(0 0 0 0);
-  }
-}
-
-@keyframes heroFadeUp {
-  from {
-    opacity: 0;
-    transform: translateY(28px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
   }
 }
 
@@ -543,44 +462,5 @@
      version. */
   .actions {
     display: none;
-  }
-}
-
-/* Mobile's background video settles in as the intro clears: it starts
-   pushed in and out of focus and eases back to normal, like a camera
-   pulling focus. Comes after the block above so it isn't overridden.
-
-   The focus pull is a fixed blur (backdrop-filter, blurring the video
-   behind it) on a layer over the video that fades out -- not an animated
-   filter: blur() on the video itself. Browsers can't hand a changing blur
-   off to the GPU, so that version was redrawn by the main thread every
-   frame; whenever the page's JavaScript was busy starting up (late in the
-   intro, especially in development) it froze, then jumped sharp at the
-   end. A fade (opacity) runs on the GPU and stays smooth regardless. */
-@media (max-width: 899px) and (prefers-reduced-motion: no-preference) {
-  .bgVideo {
-    animation: heroVideoSettle 1.6s cubic-bezier(0.16, 1, 0.3, 1) 0.08s backwards;
-  }
-
-  .bgOverlay::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    -webkit-backdrop-filter: blur(12px);
-    backdrop-filter: blur(12px);
-    opacity: 0;
-    animation: heroVideoFocus 0.9s ease-out 0.12s backwards;
-  }
-}
-
-@keyframes heroVideoSettle {
-  from {
-    transform: scale(1.18);
-  }
-}
-
-@keyframes heroVideoFocus {
-  from {
-    opacity: 1;
   }
 }

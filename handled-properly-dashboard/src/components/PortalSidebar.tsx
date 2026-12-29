@@ -10,6 +10,13 @@ type PortalNavLink = {
   badgeCount?: number;
 };
 
+// A section stays highlighted on its sub-screens too (Website is still
+// active on Website › Pages, Events on one event). Matching only the exact
+// path made the highlight vanish one level down.
+function isActiveLink(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
 export default function PortalSidebar({
   roleLabel,
   links,
@@ -64,7 +71,7 @@ export default function PortalSidebar({
         <nav className={styles.nav}>
           <ul className={styles.navList}>
             {links.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive = isActiveLink(pathname, link.href);
               return (
                 <li key={link.href}>
                   <a
@@ -114,7 +121,7 @@ export default function PortalSidebar({
         <nav className={styles.drawerNav}>
           <ul className={styles.drawerNavList}>
             {links.map((link) => {
-              const isActive = pathname === link.href;
+              const isActive = isActiveLink(pathname, link.href);
               return (
                 <li key={link.href}>
                   <a

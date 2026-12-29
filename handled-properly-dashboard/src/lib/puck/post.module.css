@@ -1,0 +1,100 @@
+/* The Events Blog post frame: the real
+   src/app/events/[slug]/event-detail.module.css header, reading the block
+   theme's colours (--pk-fg / --pk-muted) so a black post background turns
+   it white like every block. */
+
+.intro {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 64px 40px 24px;
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pk-fg);
+  text-decoration: none;
+}
+
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 24px 0 16px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--pk-muted);
+}
+
+.eyebrowLine {
+  width: 20px;
+  height: 1px;
+  background: var(--pk-fg);
+}
+
+.headline {
+  max-width: 800px;
+  font-size: clamp(28px, 4.5vw, 48px);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--pk-fg);
+}
+
+.meta {
+  margin-top: 16px;
+  font-size: 13px;
+  color: var(--pk-muted);
+}
+
+.coverWrap {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 24px 40px 40px;
+}
+
+/* "Body width: Column": the old post page's content column (up to 1100px,
+   left-aligned in the site's 1440px frame), so blocks line up with the
+   cover as they did before the page editor. */
+.columnFrame {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 1440px;
+  margin: 0 auto;
+}
+
+.column {
+  display: flex;
+  flex-direction: column;
+  max-width: 1100px;
+}
+
+.cover {
+  display: block;
+  width: 100%;
+  max-width: 1020px;
+  max-height: 520px;
+  object-fit: cover;
+  border-radius: var(--pk-radius, 2px);
+}
+
+@media (max-width: 640px) {
+  .intro,
+  .coverWrap {
+    padding-left: 20px;
+    padding-right: 20px;
+  }
+}

@@ -1,74 +1,32 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import Navbar from "@/components/Navbar";
-import Footer from "@/components/Footer";
-import BlockRenderer from "@/components/BlockRenderer";
-import { getBlogPostBySlug } from "@/lib/data/site-content";
-import styles from "./event-detail.module.css";
+import { Render } from "@puckeditor/core/rsc";
+import { postConfig } from "@/lib/puck/post-config";
+import { getPublishedPost } from "@/lib/data/site-pages";
 
-// Admin edits/deletes to a Blog Post must show up on the next page load,
-// not just the next deploy -- see the matching note in src/app/page.tsx.
+// An Events Blog post, rendered from its published Puck document the same
+// way /[slug] renders pages (server HTML, none of the editor's JavaScript).
+// The header (← All events, category, title, date, cover) is the post
+// config's root render; the write-up below it is the admin's blocks. A post
+// written before the page editor renders its Content Blocks converted to
+// blocks (lib/puck/legacy-blocks.ts).
+//
+// Admin edits must show on the next page load, not the next deploy -- see
+// the matching note in src/app/page.tsx.
 export const dynamic = "force-dynamic";
 
-export async function generateMetadata({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}): Promise<Metadata> {
-  const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
-  if (!post) return { title: "Event — Handled Properly" };
+type Params = { params: Promise<{ slug: string }> };
 
-  return {
-    title: `${post.title} — Handled Properly`,
-    description: post.excerpt ?? undefined,
-  };
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { slug } = await params;
+  const props = (await getPublishedPost(slug))?.root.props;
+  if (!props) return { title: "Event — Handled Properly" };
+  return { title: `${props.title} — Handled Properly`, description: props.summary || undefined };
 }
 
-export default async function EventDetailPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default async function EventDetailPage({ params }: Params) {
   const { slug } = await params;
-  const post = await getBlogPostBySlug(slug);
+  const post = await getPublishedPost(slug);
   if (!post) notFound();
-
-  return (
-    <>
-      <Navbar />
-      <main className={styles.page}>
-        <div className={styles.intro}>
-          <a href="/events" className={styles.backLink}>
-            ← All Events
-          </a>
-          <p className={styles.eyebrow} style={{ marginTop: 24 }}>
-            <span className={styles.eyebrowLine} />
-            {post.category ?? "EVENT"}
-          </p>
-          <h1 className={styles.headline}>{post.title}</h1>
-          {post.eventDate && (
-            <div className={styles.meta}>
-              <span>
-                {new Date(post.eventDate + "T00:00:00").toLocaleDateString("en-US", {
-                  year: "numeric",
-                  month: "long",
-                  day: "numeric",
-                })}
-              </span>
-            </div>
-          )}
-        </div>
-
-        <div className={styles.content}>
-          {post.coverImageUrl && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={post.coverImageUrl} alt="" className={styles.cover} />
-          )}
-          <BlockRenderer blocks={post.blocks} imageUrls={post.imageUrls} />
-        </div>
-      </main>
-      <Footer />
-    </>
-  );
+  return <Render config={postConfig} data={post} />;
 }

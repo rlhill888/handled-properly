@@ -1,0 +1,449 @@
+/* Carousel. Values copied from EventSlider.module.css and
+   FeaturedEvents.module.css. */
+
+.img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition:
+    transform 0.6s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.4s ease;
+  user-select: none;
+}
+
+.tone_on .img,
+.tone_hover .img {
+  filter: grayscale(1);
+}
+
+.slide:hover .tone_hover .img,
+.tile:hover .tone_hover .img {
+  filter: grayscale(0);
+}
+
+.empty {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+/* Featured Events' card sheen, staggered per slide. */
+.sheen {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 45%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.14), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sheen {
+    animation: carouselSheen 6.5s ease-in-out infinite;
+  }
+}
+
+@keyframes carouselSheen {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+  }
+  35%,
+  100% {
+    transform: translateX(260%) skewX(-12deg);
+  }
+}
+
+.slideTitle {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.slideDetail {
+  display: block;
+  margin-top: 4px;
+  font-size: 13px;
+  color: var(--pk-muted);
+}
+
+/* Featured Events' circled arrow, filled on hover. */
+.circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border: 1px solid var(--pk-border);
+  border-radius: 50%;
+  transition:
+    background 0.3s ease,
+    color 0.3s ease,
+    border-color 0.3s ease,
+    transform 0.3s ease;
+}
+
+/* ---------------------------------------------------------- Regular */
+.slider {
+  color: var(--pk-fg);
+}
+
+.scroller {
+  --gap: 16px;
+  --per: var(--per-d, 3);
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - (var(--per) - 1) * var(--gap)) / var(--per));
+  gap: var(--gap);
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+
+@media (max-width: 899px) {
+  .scroller {
+    --per: min(var(--per-d, 3), 2);
+  }
+}
+
+/* Phones: one at a time, with the next slide peeking in (EventSlider's
+   peek layout). */
+@media (max-width: 639px) {
+  .scroller {
+    --gap: 12px;
+    grid-auto-columns: 86%;
+  }
+}
+
+.slide {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  scroll-snap-align: start;
+  color: inherit;
+}
+
+.photo {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  border-radius: var(--pk-radius, 2px);
+  background: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 60%, #2a2a2a 100%);
+}
+
+a.slide:hover .img {
+  transform: scale(1.06);
+}
+
+.belowCaption {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.belowCaption .slideTitle {
+  transition: transform 0.3s ease;
+}
+
+a.slide:hover .belowCaption .slideTitle {
+  transform: translateX(3px);
+}
+
+a.slide:hover .circle {
+  background: var(--pk-fg);
+  color: var(--pk-bg);
+  border-color: var(--pk-fg);
+  transform: translateX(2px);
+}
+
+.overCaption {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 48px 18px 16px;
+  background: linear-gradient(to top, rgba(10, 10, 10, 0.75), transparent);
+  color: #ffffff;
+}
+
+.overCaption .slideDetail {
+  color: rgba(255, 255, 255, 0.7);
+}
+
+.nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-top: 18px;
+}
+
+.count {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* HowItWorks' progress segments, as buttons. */
+.bars {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bar {
+  width: 24px;
+  height: 3px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: var(--pk-border);
+  cursor: pointer;
+  transition:
+    width 0.25s ease,
+    background 0.25s ease;
+}
+
+.barActive {
+  width: 44px;
+  background: var(--pk-fg);
+}
+
+.arrows {
+  display: flex;
+  gap: 10px;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid var(--pk-border);
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    color 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.arrow:hover:not(:disabled) {
+  background: var(--pk-fg);
+  color: var(--pk-bg);
+  border-color: var(--pk-fg);
+}
+
+.arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.flip {
+  transform: scaleX(-1);
+}
+
+/* ---------------------------------------------------------- Rhombus */
+.strip {
+  position: relative;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 0 12px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.tile_s {
+  --tile-w: clamp(110px, 28vw, 170px);
+}
+
+.tile_m {
+  --tile-w: clamp(140px, 36vw, 230px);
+}
+
+.tile_l {
+  --tile-w: clamp(170px, 46vw, 310px);
+}
+
+.stripTrack {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+}
+
+/* Clipped, not skewed, so the photo stays upright; overlapped by the
+   slant so neighbouring cuts meet edge to edge. */
+.tile {
+  --slant: calc(var(--tile-w) * var(--slant-ratio, 0.12));
+  position: relative;
+  display: block;
+  flex: 0 0 auto;
+  width: var(--tile-w);
+  aspect-ratio: 3 / 4;
+  margin-left: calc(-1 * var(--slant));
+  overflow: hidden;
+  clip-path: polygon(var(--slant) 0, 100% 0, calc(100% - var(--slant)) 100%, 0 100%);
+  background: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 60%, #2a2a2a 100%);
+  transition: opacity 0.3s ease;
+}
+
+.tile:first-child {
+  margin-left: 0;
+}
+
+.tileActive {
+  opacity: 0.45;
+}
+
+.tilePhoto {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tile:hover .img {
+  transform: scale(1.06);
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(10, 10, 10, 0.6);
+  animation: carouselFade 0.25s ease both;
+}
+
+@keyframes carouselFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.expanded {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  z-index: 61;
+  width: min(84vw, 380px);
+  animation: carouselExpand 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes carouselExpand {
+  from {
+    transform: translate(-50%, -50%) scale(0.5);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, -50%) scale(1);
+    opacity: 1;
+  }
+}
+
+.expandedInner {
+  display: flex;
+  flex-direction: column;
+  color: #0a0a0a;
+}
+
+.expandedPhoto {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  max-height: 68vh;
+  overflow: hidden;
+  background: linear-gradient(160deg, #1a1a1a 0%, #0a0a0a 60%, #2a2a2a 100%);
+}
+
+.expandedShine {
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 55%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  transform: translateX(-160%) skewX(-12deg);
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .expandedShine {
+    animation: carouselShine 0.85s ease-out 0.15s 1;
+  }
+}
+
+@keyframes carouselShine {
+  0% {
+    transform: translateX(-160%) skewX(-12deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(220%) skewX(-12deg);
+    opacity: 1;
+  }
+}
+
+.expandedFooter {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: -1px;
+  padding: 16px 18px;
+  background: #ffffff;
+  --pk-muted: #666666;
+  --pk-border: #e5e5e5;
+}
+
+.close {
+  position: absolute;
+  top: -44px;
+  right: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(255, 255, 255, 0.5);
+  border-radius: 50%;
+  background: transparent;
+  color: #ffffff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop,
+  .expanded {
+    animation: none;
+    transform: translate(-50%, -50%);
+  }
+
+  .backdrop {
+    transform: none;
+  }
+}

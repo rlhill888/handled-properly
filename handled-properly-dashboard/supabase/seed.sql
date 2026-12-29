@@ -111,3 +111,54 @@ insert into submission_answers (id, submission_id, form_field_id, value, file_re
   ('12345678-0000-0000-0000-000000000002', 'ffffffff-0000-0000-0000-000000000001', 'eeeeeeee-0000-0000-0000-000000000002', 'wendy.chu@example.test', null),
   ('12345678-0000-0000-0000-000000000003', 'ffffffff-0000-0000-0000-000000000002', 'eeeeeeee-0000-0000-0000-000000000003', '5', null),
   ('12345678-0000-0000-0000-000000000004', 'ffffffff-0000-0000-0000-000000000002', 'eeeeeeee-0000-0000-0000-000000000004', 'Great event, well organized!', null);
+
+-- Shop: four Shop Categories and ten Shop Items, so /shop and Website ›
+-- Shop have something to show locally. Photos are bundled /public files.
+-- One item is sold out and one is hidden, to show both states.
+insert into shop_categories (id, name, slug, description, image_path, sort_order) values
+  ('5a000000-0000-0000-0000-000000000001', 'Planning guides', 'planning-guides', 'Guides and checklists for planning your own event.', '/services/campaigns-and-press.jpg', 0),
+  ('5a000000-0000-0000-0000-000000000002', 'Party kits', 'party-kits', 'Everything for a party at home, in one box.', '/services/and-more.jpg', 1),
+  ('5a000000-0000-0000-0000-000000000003', 'Event add-ons', 'event-add-ons', 'Extras you can add to an event we''re running.', '/services/photography-and-videography.jpg', 2),
+  ('5a000000-0000-0000-0000-000000000004', 'Gift cards', 'gift-cards', 'Give someone an event, handled properly.', '/services/vip-experiences.jpg', 3);
+
+insert into shop_items (id, category_id, name, price_cents, description, details, image_path, is_visible, is_sold_out, sort_order) values
+  ('5b000000-0000-0000-0000-000000000001', '5a000000-0000-0000-0000-000000000001', 'Event planning guide', 2900,
+    'From first idea to last guest: a step-by-step plan.',
+    E'A 40-page guide that walks you through planning an event from the first idea to the last guest leaving: setting a budget, choosing a date and venue, booking vendors and running the day.\n\nComes as a PDF you can download straight away, with printable worksheets at the back.',
+    '/services/campaigns-and-press.jpg', true, false, 0),
+  ('5b000000-0000-0000-0000-000000000002', '5a000000-0000-0000-0000-000000000001', 'Vendor checklist', 1200,
+    'What to ask every caterer, DJ and photographer.',
+    E'The questions to ask every caterer, DJ, photographer and venue before you sign anything, so nothing is left out of the quote.\n\nOne printable page per vendor type, with space for notes and prices.',
+    null, true, false, 1),
+  ('5b000000-0000-0000-0000-000000000003', '5a000000-0000-0000-0000-000000000001', 'Day-of timeline template', 1500,
+    'A fill-in timeline for the day itself.',
+    E'A fill-in timeline for the day itself, from setup to the last song, with suggested timings for each part.\n\nEdit it in Google Sheets or print it and share it with your vendors.',
+    null, true, false, 2),
+  ('5b000000-0000-0000-0000-000000000004', '5a000000-0000-0000-0000-000000000002', 'Confetti party kit', 4500,
+    'Confetti, cannons and table scatter for up to 50 guests.',
+    E'Two confetti cannons, a bag of biodegradable table scatter and a hand-held confetti stick for every guest, enough for up to 50 people.\n\nShips in one box within three working days.',
+    '/services/and-more.jpg', true, false, 0),
+  ('5b000000-0000-0000-0000-000000000005', '5a000000-0000-0000-0000-000000000002', 'Signature cocktail kit', 6000,
+    'Recipes, garnishes and glass tags for two signature drinks.',
+    E'Recipes, dried garnishes and printed glass tags for two signature drinks, plus a menu card to put on the bar.\n\nThe kit makes about 40 drinks. Spirits aren''t included.',
+    '/services/luxury-add-ons.jpg', true, false, 1),
+  ('5b000000-0000-0000-0000-000000000006', '5a000000-0000-0000-0000-000000000003', 'Neon sign rental', 15000,
+    'A custom neon sign for the night, set up and collected.',
+    E'A neon sign with your own words for the night. We deliver it, hang it and collect it the next day.\n\nOrder at least three weeks before your event so we have time to make the sign.',
+    '/services/pop-up-activations.jpg', true, false, 0),
+  ('5b000000-0000-0000-0000-000000000007', '5a000000-0000-0000-0000-000000000003', 'Photographer, one hour', 30000,
+    'One hour of event photography, edited photos within a week.',
+    E'One hour of photography at your event, with edited photos sent to you within a week.\n\nAdd more hours when you book.',
+    '/services/photography-and-videography.jpg', true, true, 1),
+  ('5b000000-0000-0000-0000-000000000008', '5a000000-0000-0000-0000-000000000003', 'Live music set', 45000,
+    'A 45-minute acoustic set.',
+    E'A 45-minute acoustic set from one of the musicians we work with, with their own sound gear.\n\nTell us the mood you want and we''ll suggest a set list.',
+    '/services/celebrity-placements.jpg', false, false, 2),
+  ('5b000000-0000-0000-0000-000000000009', '5a000000-0000-0000-0000-000000000004', 'Gift card · $100', 10000,
+    'Spend it on anything in the shop or any event we plan.',
+    E'A $100 gift card to spend on anything in the shop or on any event we plan.\n\nSent by email with a personal message from you. Valid for two years.',
+    '/services/vip-experiences.jpg', true, false, 0),
+  ('5b000000-0000-0000-0000-000000000010', '5a000000-0000-0000-0000-000000000004', 'Gift card · $250', 25000,
+    'Spend it on anything in the shop or any event we plan.',
+    E'A $250 gift card to spend on anything in the shop or on any event we plan.\n\nSent by email with a personal message from you. Valid for two years.',
+    '/services/full-service-production.jpg', true, false, 1);

@@ -3,12 +3,15 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import ArrowIcon from "@/components/icons/ArrowIcon";
+import CartButton from "@/components/CartButton";
+import { useCart } from "@/lib/shop/cart";
 import styles from "./Navbar.module.css";
 
 const NAV_LINKS = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Events", href: "/events" },
+  { label: "Shop", href: "/shop" },
   { label: "Contact", href: "/contact" },
 ];
 
@@ -50,6 +53,16 @@ export default function Navbar({
   // navigation). The CSS only acts on it at mobile widths.
   const atTop = useSyncExternalStore(subscribeToScroll, isNearTop, () => true);
   const logoText = brandName.toUpperCase();
+
+  // Adding to the cart brings a scrolled-away bar back, so the visitor
+  // sees the cart icon appear. (Set while rendering, React's pattern for
+  // state that follows a changing value, rather than in an effect.)
+  const { added } = useCart();
+  const [seenAdded, setSeenAdded] = useState(added);
+  if (added !== seenAdded) {
+    setSeenAdded(added);
+    if (added) setHidden(false);
+  }
 
   // Same drawer UX as the portal's mobile nav (PortalSidebar): locks
   // background scroll while open and closes on Escape, not just on
@@ -137,6 +150,9 @@ export default function Navbar({
               })}
             </ul>
           </nav>
+
+          {/* Only once something is in the cart. */}
+          <CartButton />
 
           <a href="/get-started" className={styles.cta}>
             <span>Get Started</span>

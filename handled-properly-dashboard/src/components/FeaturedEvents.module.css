@@ -1,9 +1,13 @@
+/* White on desktop, with the faint grey wash all the landing page's
+   white sections share; black on phones (see the max-width: 899px block
+   below). */
 .section {
   position: relative;
   display: flex;
   flex-direction: column;
   gap: 40px;
   padding: 36px 40px;
+  background: var(--white-section-background);
 }
 
 .intro {
@@ -44,10 +48,14 @@
   color: #0a0a0a;
 }
 
+/* Runs the full width of the section on a phone, every line filled
+   (not balanced, which leaves the lines short); pretty only stops the
+   last word ending up on a line by itself. */
 .subtext {
   font-size: 16px;
   line-height: 1.5;
   color: var(--muted);
+  text-wrap: pretty;
 }
 
 .exploreLink {
@@ -305,13 +313,13 @@
     padding-top: 32px;
     padding-bottom: 32px;
     /* Black, after the white "Every detail" card (see page.module.css's
-       order), for an alternating light/dark rhythm down the mobile page.
-       Text colors below are inverted to match. */
+       order), for an alternating light/dark rhythm down the mobile page,
+       with the glow and sparkles of the site's other black sections
+       (Sparkles). Text colors below are inverted to match. */
     background: #0a0a0a;
     color: #ffffff;
-    /* Lifts the section above AmbientBackground's fixed dot grid
-       (z-index: 1), which would otherwise sit faintly over the photos,
-       and makes it the stacking context LineArt sits at the bottom of. */
+    /* Makes the section the stacking context Sparkles sits at the
+       bottom of. */
     z-index: 2;
     gap: 24px;
   }
@@ -339,17 +347,16 @@
     margin-top: 4px;
   }
 
-  /* The looping marquee is a desktop/tablet thing -- mobile gets
-     EventSlider instead (or the diagonal strip below; see
-     FeaturedEvents' mobileLayout). */
+  /* The looping marquee is a desktop/tablet thing -- mobile gets the
+     diagonal strip below instead (or EventSlider; see FeaturedEvents'
+     mobileLayout). */
   .carousel {
     display: none;
   }
 }
 
 /* The .mobile* rules below style FeaturedEventsDiagonalStrip, the
-   original mobile layout (kept, but not shown unless FeaturedEvents gets
-   mobileLayout="diagonal").
+   homepage's mobile layout (FeaturedEvents with mobileLayout="diagonal").
 
    Driven by JS (a rAF loop translating .mobileTrack), not CSS scroll-snap
    or a swipe gesture -- see FeaturedEventsDiagonalStrip.tsx. The scrollbar is hidden
@@ -357,8 +364,7 @@
    (which stops the ambient slide for good) works natively.
 
    Full-bleed: breaks out of .section's 40px side padding (constant at
-   every width below the 1100px desktop breakpoint, where this is hidden
-   anyway) so the strip spans the actual screen edge to edge and the
+   every width below 900px, where this is hidden from) so the strip spans the actual screen edge to edge and the
    diagonal tiles at either end look like they run off the screen, rather
    than floating in a padded gutter. */
 .mobileCarousel {

@@ -65,6 +65,28 @@ function stopLoopIfIdle() {
   }
 }
 
+/**
+ * Puts any element on the same engine, for callers that can't wrap it in
+ * <ScrollReveal> (RevealBlocks.tsx). Its CSS must give it the [data-reveal]
+ * look. Returns the cleanup.
+ */
+let nextId = 0;
+export function registerReveal(el: HTMLElement): () => void {
+  const id = `el-${++nextId}`;
+  el.style.setProperty("--p", computeProgress(el).toFixed(4));
+  registry.set(id, el);
+  startLoop();
+  const onResize = () => {
+    lastY = -1;
+  };
+  window.addEventListener("resize", onResize);
+  return () => {
+    registry.delete(id);
+    window.removeEventListener("resize", onResize);
+    stopLoopIfIdle();
+  };
+}
+
 const delayClass: Record<DelayLevel, string> = {
   0: "",
   1: "revealDelay1",

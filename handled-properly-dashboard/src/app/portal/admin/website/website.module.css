@@ -1,0 +1,319 @@
+/* The Admin › Website screen. Same language as the rest of
+   the portal (admin-shared.module.css): white cards on the grey shell,
+   hairline borders, black buttons. Kept deliberately quiet: one list,
+   three cards, plain words. */
+
+.page {
+  gap: 36px;
+}
+
+/* ---------------------------------------------------------------- Header */
+
+.header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+}
+
+.lede {
+  font-size: 15px;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.buttonWithIcon {
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.plus {
+  font-size: 17px;
+  font-weight: 400;
+  line-height: 1;
+}
+
+/* ----------------------------------------------------------- Pages panel */
+
+.panel {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+
+.panelHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.panelIntro {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.iconTile,
+.iconTileLight {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  border-radius: 6px;
+}
+
+.iconTile {
+  background: #0a0a0a;
+  color: #ffffff;
+}
+
+.iconTileLight {
+  background: var(--surface);
+  color: var(--foreground);
+}
+
+.panelTitle {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.panelText {
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.panelActions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.pageList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pageRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 220px auto;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 24px;
+}
+
+.pageRow + .pageRow {
+  border-top: 1px solid var(--border);
+}
+
+.pageInfo {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.pageTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+  text-decoration: none;
+  width: fit-content;
+}
+
+.pageTitle:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.pageUrl {
+  font-size: 13px;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pageStatus {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.status {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+.edited {
+  padding-left: 15px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.dotOk {
+  background: #16a34a;
+}
+
+.dotWarn {
+  background: #ca8a04;
+}
+
+.dotMuted {
+  background: #a3a3a3;
+}
+
+.pageActions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* --------------------------------------------------- Other content cards */
+
+.sectionHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.sectionTitle {
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--foreground);
+}
+
+.sectionNote {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.contentGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.contentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 22px;
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 0.2s ease;
+}
+
+/* In the real app each card is a link to its screen. */
+a.contentCard:hover {
+  border-color: #0a0a0a;
+}
+
+.contentCard .iconTileLight {
+  margin-bottom: 10px;
+}
+
+.contentTitle {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--foreground);
+}
+
+.contentText {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.where {
+  margin-top: auto;
+  padding-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--foreground);
+}
+
+/* --------------------------------------------------------------- Smaller */
+
+@media (max-width: 1100px) {
+  .pageRow {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .pageStatus {
+    grid-row: 2;
+  }
+
+  .pageActions {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+  }
+}
+
+@media (max-width: 900px) {
+  .contentGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 700px) {
+  .header,
+  .panelHead {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .panelHead,
+  .pageRow {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .panelActions > * {
+    flex: 1;
+  }
+
+  .pageRow {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .pageStatus,
+  .pageActions {
+    grid-row: auto;
+    grid-column: auto;
+  }
+
+  .pageActions > * {
+    flex: 1;
+  }
+}

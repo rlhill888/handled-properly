@@ -3,7 +3,7 @@ import type { CSSProperties } from "react";
 import ScrollReveal from "@/components/ScrollReveal";
 import ArrowIcon from "@/components/icons/ArrowIcon";
 import EventSlider from "@/components/EventSlider";
-import LineArt from "@/components/LineArt";
+import Sparkles from "@/components/Sparkles";
 import FeaturedEventsDiagonalStrip from "@/components/FeaturedEventsDiagonalStrip";
 import styles from "./FeaturedEvents.module.css";
 import type { BlogPostSummary } from "@/lib/data/site-content";
@@ -52,7 +52,8 @@ export default function FeaturedEvents({
 
   return (
     <section className={styles.section}>
-      <LineArt />
+      {/* Black on phones only, so the glow and sparkles are too. */}
+      <Sparkles mobileOnly />
 
       {/* .introReveal overrides how much ScrollReveal's fade actually
           fades (see its rule in this file's CSS) -- this section
@@ -66,8 +67,10 @@ export default function FeaturedEvents({
           without that broken-looking in-between state during the peek. */}
       <ScrollReveal className={`${styles.intro} ${styles.introReveal}`}>
         <div className={styles.titleGroup}>
-          <h2 className={styles.heading}>Featured Events</h2>
-          <p className={styles.subtext}>Events that leave a mark.</p>
+          <h2 className={styles.heading}>Past Events</h2>
+          <p className={styles.subtext}>
+            A look back at recent productions. Click on a photo to see details about the event.
+          </p>
         </div>
         <a href="/events" className={styles.exploreLink}>
           <span className={styles.exploreSheen} aria-hidden="true" />
@@ -101,7 +104,7 @@ export default function FeaturedEvents({
         <FeaturedEventsDiagonalStrip posts={posts} />
       ) : (
         <EventSlider
-          label="Featured events"
+          label="Past events"
           items={posts.map((post) => ({
             id: post.id,
             title: post.title,

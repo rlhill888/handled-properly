@@ -1,6 +1,8 @@
 ---
-status: accepted
+status: superseded by ADR-0036
 ---
+
+> **Superseded by [`0036`](./0036-site-pages-built-with-puck.md)**: `/about` is no longer hand-coded JSX with fixed fields. It's a Site Page built in the page editor (Puck) from these same sections, with its content copied over from the tables described here. The reasoning below is kept for history.
 
 > **Note**: `/about` briefly became an admin-editable landing page itself (see [`0032`](./0032-about-page-editable-landing-page.md)), then that editable content moved to its own separate route (`/about-and-connect`) rather than staying on `/about` — see [`0033`](./0033-about-and-connect-is-a-separate-page.md). `/about` is still hand-coded, but its *structure* below is outdated: [`0035`](./0035-about-page-seven-sections.md) replaced it with seven sections plus a CTA and dropped the testimonial placeholder. `/about`'s own text/images are admin-editable again via a new table and admin route, see [`0034`](./0034-about-page-editable-fields-not-blocks.md). That also means the "Content Block system itself is untouched" paragraph below (the Content Block system being dormant-but-connectable for `/about`) no longer holds: that table/editor were repurposed for `/about-and-connect` instead, not left waiting for `/about`.
 

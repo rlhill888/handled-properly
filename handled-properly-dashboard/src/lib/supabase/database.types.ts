@@ -1126,6 +1126,92 @@ export type Database = {
           },
         ]
       }
+      shop_categories: {
+        Row: {
+          created_at: string
+          description: string
+          id: string
+          image_path: string | null
+          name: string
+          slug: string
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string | null
+          name: string
+          slug: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          id?: string
+          image_path?: string | null
+          name?: string
+          slug?: string
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      shop_items: {
+        Row: {
+          category_id: string | null
+          created_at: string
+          description: string
+          details: string
+          id: string
+          image_path: string | null
+          is_sold_out: boolean
+          is_visible: boolean
+          name: string
+          price_cents: number
+          sort_order: number
+          updated_at: string
+        }
+        Insert: {
+          category_id?: string | null
+          created_at?: string
+          description?: string
+          details?: string
+          id?: string
+          image_path?: string | null
+          is_sold_out?: boolean
+          is_visible?: boolean
+          name: string
+          price_cents: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Update: {
+          category_id?: string | null
+          created_at?: string
+          description?: string
+          details?: string
+          id?: string
+          image_path?: string | null
+          is_sold_out?: boolean
+          is_visible?: boolean
+          name?: string
+          price_cents?: number
+          sort_order?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_items_category_id_fkey"
+            columns: ["category_id"]
+            isOneToOne: false
+            referencedRelation: "shop_categories"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       site_about_content: {
         Row: {
           about_body: string
@@ -1252,36 +1338,51 @@ export type Database = {
           category: string | null
           cover_image_path: string | null
           created_at: string
+          draft_data: Json | null
           event_date: string | null
           excerpt: string | null
           id: string
           is_featured: boolean
+          is_published: boolean
+          published_at: string | null
+          published_data: Json | null
           slug: string
           title: string
+          updated_at: string
         }
         Insert: {
           blocks?: Json
           category?: string | null
           cover_image_path?: string | null
           created_at?: string
+          draft_data?: Json | null
           event_date?: string | null
           excerpt?: string | null
           id?: string
           is_featured?: boolean
+          is_published?: boolean
+          published_at?: string | null
+          published_data?: Json | null
           slug: string
           title: string
+          updated_at?: string
         }
         Update: {
           blocks?: Json
           category?: string | null
           cover_image_path?: string | null
           created_at?: string
+          draft_data?: Json | null
           event_date?: string | null
           excerpt?: string | null
           id?: string
           is_featured?: boolean
+          is_published?: boolean
+          published_at?: string | null
+          published_data?: Json | null
           slug?: string
           title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -1312,6 +1413,42 @@ export type Database = {
           link_url?: string | null
           sort_order?: number
           title?: string
+        }
+        Relationships: []
+      }
+      site_pages: {
+        Row: {
+          created_at: string
+          draft_data: Json
+          id: string
+          kind: string
+          published_at: string | null
+          published_data: Json | null
+          slug: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          draft_data: Json
+          id?: string
+          kind?: string
+          published_at?: string | null
+          published_data?: Json | null
+          slug: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          draft_data?: Json
+          id?: string
+          kind?: string
+          published_at?: string | null
+          published_data?: Json | null
+          slug?: string
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }

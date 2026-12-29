@@ -1,0 +1,82 @@
+/* Root wrapper for every Puck page. Deliberately not the old `.page` grid:
+   each section carries its own frame now (see sections/about.module.css). */
+.main {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 40vh;
+}
+
+.bg_white {
+  background: #ffffff;
+}
+
+.bg_wash {
+  background: var(--white-section-background, #ffffff);
+}
+
+.bg_black {
+  background: #0a0a0a;
+}
+
+/* The site's AmbientBackground: 1px dots 34px apart at 6% black,
+   drifting slowly, on top of everything but never catching clicks. */
+.dots {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, rgba(10, 10, 10, 0.06) 1px, transparent 0);
+  background-size: 34px 34px;
+}
+
+.bg_black .dots {
+  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.08) 1px, transparent 0);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dots {
+    animation: rootDrift 60s linear infinite;
+  }
+}
+
+@keyframes rootDrift {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: 340px 340px;
+  }
+}
+
+/* Page-wide corner radius, read by buttons, cards, images and panels. */
+.corners_soft {
+  --pk-radius: 8px;
+}
+
+.corners_round {
+  --pk-radius: 16px;
+}
+
+/* "Fade in on scroll" for blocks placed directly on the page (frame() adds
+   data-pk-reveal; RevealBlocks.tsx moves --p from 0 to 1 as each scrolls
+   into view). The same look as [data-reveal] in app/globals.css, which
+   ScrollReveal uses on /about and the homepage. A post's "Column" body
+   (post.module.css) is a .revealHost: its blocks sit one level down. */
+.main > [data-pk-reveal],
+.revealHost > [data-pk-reveal] {
+  --p: 0;
+  opacity: var(--p);
+  transform: translateY(calc((1 - var(--p)) * 26px)) scale(calc(0.98 + var(--p) * 0.02));
+  transition: opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1), transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main > [data-pk-reveal],
+  .revealHost > [data-pk-reveal] {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+}
